@@ -42,12 +42,12 @@ export const TRIAL_TERMS =
 /**
  * Per-key limits, per minute, identical on every paid plan.
  * Source: whatsapp-scheduler-backend (prod) src/services/api/v1/chats/chats.service.ts
- * (read 120, write 60, media 30) and scheduled-messages.service.ts (send 60,
+ * (read 120, write 60, received-media download 30) and scheduled-messages.service.ts (send 60,
  * status reads 600).
  */
 export const RATE_LIMITS: readonly { label: string; perMinute: number }[] = [
   { label: 'Send a message', perMinute: 60 },
   { label: 'Read chats and contacts', perMinute: 120 },
   { label: 'Check a message status', perMinute: 600 },
-  { label: 'Media', perMinute: 30 },
+  { label: 'Download received media', perMinute: 30 },
 ];
