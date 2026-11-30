@@ -67,6 +67,8 @@ async function startSession(email: string, password: string): Promise<void> {
   const user = isRecord(out.user) ? out.user : null;
   const workspace = user ? str(user.currentWorkspace) : null;
   if (!token || !workspace) throw new ApiError(500, 'Unexpected login response');
+  // A new session never inherits the previous account's console key.
+  write(CONSOLE_KEY, null);
   write(TOKEN_KEY, token);
   write(WORKSPACE_KEY, workspace);
 }

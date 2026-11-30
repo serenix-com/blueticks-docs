@@ -43,4 +43,13 @@ describe('console v1 calls', () => {
     const { checkoutUrl } = await import('./api');
     await expect(checkoutUrl(1, 'Monthly')).rejects.toThrow('No checkout link');
   });
+
+  it('drops the previous account console key on login', async () => {
+    store.set('bt-console-key', 'bt_live_accountA');
+    vi.stubGlobal('fetch', vi.fn(async () => json(201, { accessToken: 'jwtB', user: { currentWorkspace: 'wsB' } })));
+    const { login, session } = await import('./api');
+    await login('b@example.com', 'pw');
+    expect(session.consoleKey()).toBeNull();
+    expect(session.workspaceId()).toBe('wsB');
+  });
 });
