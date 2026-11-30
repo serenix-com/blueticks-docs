@@ -20,12 +20,16 @@ function isHidden(page: SitemapPage): boolean {
 }
 
 /** Home page first, then every public docs page as an absolute url, sorted and unique. */
-export function buildSitemapEntries(pages: readonly SitemapPage[]): SitemapEntry[] {
+export function buildSitemapEntries(
+  pages: readonly SitemapPage[],
+  extraPaths: readonly string[] = [],
+): SitemapEntry[] {
   const urls = new Set<string>();
   for (const page of pages) {
     if (isHidden(page)) continue;
     urls.add(`${SITE_URL}${page.url}`);
   }
+  for (const path of extraPaths) urls.add(`${SITE_URL}${path}`);
   const home = SITE_URL;
   const rest = [...urls].filter((u) => u !== home).sort();
   return [home, ...rest].map((url) => ({ url }));
