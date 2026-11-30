@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { Metadata } from 'next';
 import { buildHomeMetadata } from '@/lib/seo';
 import { HeroDemo } from '@/components/hero-demo';
+import { API_PLANS_ENABLED } from '@/lib/plans';
 
 export const metadata: Metadata = buildHomeMetadata();
 
@@ -44,7 +45,7 @@ export default function HomePage() {
                 }}
               >
                 <span className="bt-live-dot" />
-                Live · api.blueticks.co · 99.98% uptime
+                Live · api.blueticks.co
               </span>
               <h1
                 style={{
@@ -72,9 +73,9 @@ export default function HomePage() {
                   color: 'var(--d-ink-3)',
                 }}
               >
-                The only WhatsApp API with first-class scheduling, campaigns,
-                an AI agent, and a native MCP server. Six years in production.
-                EU & US regions.
+                {API_PLANS_ENABLED
+                  ? 'A WhatsApp number your code can talk to. Cloud, 24/7, from $15. REST API, webhooks, scheduling and a Claude connector.'
+                  : 'Send WhatsApp messages from your code. REST API, webhooks, scheduling, campaigns and a Claude connector.'}
               </p>
               <div className="flex flex-wrap" style={{ gap: 10 }}>
                 <Link href="/docs/authentication" className="bt-btn bt-btn-accent">
@@ -83,6 +84,11 @@ export default function HomePage() {
                 <Link href="/docs/quickstart" className="bt-btn bt-btn-ghost">
                   Read quickstart
                 </Link>
+                {API_PLANS_ENABLED && (
+                  <Link href="/pricing" className="bt-btn bt-btn-ghost">
+                    See pricing
+                  </Link>
+                )}
               </div>
               <div
                 className="flex flex-wrap"
@@ -93,10 +99,10 @@ export default function HomePage() {
                   color: 'var(--d-ink-4)',
                 }}
               >
-                <span>⌁ 6M+ msgs/mo</span>
-                <span>· 12 SDKs</span>
-                <span>· p50 118ms</span>
-                <span>· $9 to start</span>
+                <span>⌁ Python, Node.js, PHP, Ruby, Go SDKs</span>
+                <span>· Webhooks</span>
+                <span>· MCP server</span>
+                {API_PLANS_ENABLED && <span>· From $15/mo</span>}
               </div>
             </div>
 
@@ -205,7 +211,7 @@ export default function HomePage() {
                   ['GET', '/v1/scheduled-messages/:id', 'Get status'],
                   ['POST', '/v1/campaigns', 'Start a campaign'],
                   ['GET', '/v1/campaigns/:id', 'Campaign details'],
-                  ['POST', '/v1/agents', 'Create AI agent'],
+                  ['GET', '/v1/chats', 'List chats'],
                   ['POST', '/v1/webhooks', 'Register webhook'],
                 ].map(([verb, path, label]) => (
                   <Link
@@ -269,7 +275,7 @@ export default function HomePage() {
                       color: 'var(--d-ink)',
                     }}
                   >
-                    Playground — no signup.
+                    Try it in the playground.
                   </h3>
                   <p
                     style={{
@@ -280,8 +286,8 @@ export default function HomePage() {
                       color: 'var(--d-ink-3)',
                     }}
                   >
-                    Paste any request. Send it against our sandbox number.
-                    See the response, see the message. No card. No email.
+                    Build a request, paste your API key and run it. The
+                    reference shows the response and generates the code.
                   </p>
                   <Link
                     href="/docs/api"
@@ -331,7 +337,7 @@ export default function HomePage() {
                       color: '#25D366',
                     }}
                   >
-                    → 200 · 118ms
+                    → 201
                   </div>
                 </div>
               </div>

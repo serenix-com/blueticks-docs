@@ -269,7 +269,7 @@ export function HeroDemo() {
                 }}
               >
                 <span className="bt-live-dot" />
-                200 OK · 118ms
+                201 Created
               </span>
             )}
           </div>
