@@ -37,7 +37,7 @@ export const PLAN_FEATURES: readonly string[] = [
 ];
 
 export const TRIAL_TERMS =
-  '7-day free trial, no card. 1 number, up to 3 chats. Upgrade and the chat limit lifts right away.';
+  '7-day free trial for new accounts only, no card. 1 number, up to 3 chats.';
 
 /**
  * Per-key limits, per minute, identical on every paid plan.
