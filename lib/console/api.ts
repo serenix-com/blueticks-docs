@@ -137,16 +137,26 @@ function toNumber(v: unknown): NumberRow | null {
   return { id, phoneNumber: str(v.phone_number), status, qr: str(v.qr), pairingCode: str(v.pairing_code), linkError: str(v.link_error) };
 }
 
+/** A /v1 call with the console key; if the key was revoked (401), forget it and mint a fresh one once. */
+async function v1(path: string, init: { method?: string; body?: unknown }): Promise<unknown> {
+  try {
+    return await call(path, { ...init, bearer: await consoleKey() });
+  } catch (e) {
+    if (!(e instanceof ApiError) || e.status !== 401) throw e;
+    write(CONSOLE_KEY, null);
+    return call(path, { ...init, bearer: await consoleKey() });
+  }
+}
+
 export async function listNumbers(): Promise<NumberRow[]> {
-  const out = await call('v1/numbers', { bearer: await consoleKey() });
+  const out = await v1('v1/numbers', {});
   const rows = Array.isArray(out) ? out : isRecord(out) && Array.isArray(out.data) ? out.data : [];
   return rows.map(toNumber).filter((n): n is NumberRow => n !== null);
 }
 
 export async function addNumber(linkMethod: 'qr' | 'pairing_code', phone?: string): Promise<NumberRow> {
-  const out = await call('v1/numbers', {
+  const out = await v1('v1/numbers', {
     method: 'POST',
-    bearer: await consoleKey(),
     body: { link_method: linkMethod, ...(phone ? { phone_number: phone } : {}) },
   });
   const row = toNumber(out);
@@ -155,7 +165,7 @@ export async function addNumber(linkMethod: 'qr' | 'pairing_code', phone?: strin
 }
 
 export async function getNumber(id: string): Promise<NumberRow> {
-  const out = await call(`v1/numbers/${encodeURIComponent(id)}`, { bearer: await consoleKey() });
+  const out = await v1(`v1/numbers/${encodeURIComponent(id)}`, {});
   const row = toNumber(out);
   if (!row) throw new ApiError(500, 'Unexpected number response');
   return row;
@@ -171,6 +181,6 @@ export const API_PLANS = [
 export async function checkoutUrl(n: 1 | 3 | 10, interval: 'Monthly' | 'Yearly'): Promise<string> {
   const out = await call('actions', { method: 'POST', bearer: authed(), body: { cmd: 'chargebee.getCheckoutPage', item_price_id: `API-USD-${interval}-N${n}` } });
   const url = isRecord(out) ? str(out.checkoutPageUrl) : null;
-  if (!url) throw new ApiError(500, 'No checkout link returned');
+  if (!url || !url.startsWith('https://')) throw new ApiError(500, 'No checkout link returned');
   return url;
 }
