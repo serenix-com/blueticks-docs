@@ -251,7 +251,7 @@ Notes:
 ## Limits & troubleshooting
 
 - **Free plan:** 5 requests per 6-hour window, shared across the REST API and
-  the MCP server; calls past it return `429`. Paid plans are unlimited.
+  the MCP server; calls past it return `429`. Paid plans have no 6-hour quota; REST calls still have per-minute limits per key.
 - **WhatsApp not connected:** calls that need a live connection return `503`.
   Check `GET /v1/ping` (`whatsappConnections`).
 - **Phone format:** `+` and country code required; bare digits are rejected
