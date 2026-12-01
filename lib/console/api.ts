@@ -1,0 +1,188 @@
+// #2748 S6: typed client for the developer console. Talks to the Blueticks backend with the account JWT
+// (keys, checkout) and with a console-owned API key (numbers). No `any`, every response is narrowed.
+
+export const API_BASE: string = (process.env.NEXT_PUBLIC_CONSOLE_API_BASE ?? 'https://api.blueticks.co').replace(/\/$/, '');
+
+const TOKEN_KEY = 'bt-console-token';
+const WORKSPACE_KEY = 'bt-console-workspace';
+const CONSOLE_KEY = 'bt-console-key';
+
+export class ApiError extends Error {
+  constructor(public readonly status: number, message: string) {
+    super(message);
+  }
+}
+
+function isRecord(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+function str(v: unknown): string | null {
+  return typeof v === 'string' ? v : null;
+}
+
+function read(key: string): string | null {
+  try { return window.localStorage.getItem(key); } catch { return null; }
+}
+function write(key: string, value: string | null): void {
+  try { if (value === null) window.localStorage.removeItem(key); else window.localStorage.setItem(key, value); } catch { /* storage blocked */ }
+}
+
+export const session = {
+  token: () => read(TOKEN_KEY),
+  workspaceId: () => read(WORKSPACE_KEY),
+  consoleKey: () => read(CONSOLE_KEY),
+  clear(): void { write(TOKEN_KEY, null); write(WORKSPACE_KEY, null); write(CONSOLE_KEY, null); },
+};
+
+async function call(path: string, init: { method?: string; body?: unknown; bearer?: string | null }): Promise<unknown> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (init.bearer) headers.Authorization = `Bearer ${init.bearer}`;
+  const res = await fetch(`${API_BASE}/${path}`, {
+    method: init.method ?? 'GET',
+    headers,
+    body: init.body === undefined ? undefined : JSON.stringify(init.body),
+  });
+  const text = await res.text();
+  let json: unknown = null;
+  try { json = text ? JSON.parse(text) : null; } catch { json = null; }
+  if (!res.ok) {
+    // Accounts without a paid plan share the free quota; on /v1 that wall means "pick a plan first".
+    if (res.status === 429 && path.startsWith('v1/')) throw new ApiError(429, 'This account has no active plan yet. Choose one on the Billing page, then add a Number.');
+    const message = isRecord(json) ? str(json.message) ?? str(json.error) : null;
+    throw new ApiError(res.status, message ?? `Request failed (${res.status})`);
+  }
+  return json;
+}
+
+function authed(): string {
+  const t = session.token();
+  if (!t) throw new ApiError(401, 'Not signed in');
+  return t;
+}
+
+async function startSession(email: string, password: string): Promise<void> {
+  const out = await call('authentication', { method: 'POST', body: { strategy: 'local', email: email.toLowerCase(), password } });
+  if (!isRecord(out)) throw new ApiError(500, 'Unexpected login response');
+  const token = str(out.accessToken);
+  const user = isRecord(out.user) ? out.user : null;
+  const workspace = user ? str(user.currentWorkspace) : null;
+  if (!token || !workspace) throw new ApiError(500, 'Unexpected login response');
+  // A new session never inherits the previous account's console key.
+  write(CONSOLE_KEY, null);
+  write(TOKEN_KEY, token);
+  write(WORKSPACE_KEY, workspace);
+}
+
+export async function login(email: string, password: string): Promise<void> {
+  await startSession(email, password);
+}
+
+/** The backend only treats this as a console account when the browser Origin is a console host (server-checked). */
+export async function signup(email: string, password: string): Promise<void> {
+  await call('users', { method: 'POST', body: { cmd: 'register', email: email.toLowerCase(), password, signup_context: 'dev_console' } });
+  await startSession(email, password);
+}
+
+export interface ApiKeyRow { id: string; name: string; keyPrefix: string; createdAt: string; lastUsedAt: string | null; revoked: boolean }
+
+function toKey(v: unknown): ApiKeyRow | null {
+  if (!isRecord(v)) return null;
+  const id = str(v._id) ?? str(v.id);
+  const name = str(v.name);
+  const keyPrefix = str(v.keyPrefix);
+  const createdAt = str(v.createdAt);
+  if (!id || !name || !keyPrefix || !createdAt) return null;
+  return { id, name, keyPrefix, createdAt, lastUsedAt: str(v.lastUsedAt), revoked: str(v.revokedAt) !== null };
+}
+
+export async function listKeys(): Promise<ApiKeyRow[]> {
+  const ws = session.workspaceId();
+  const out = await call(`internal/api-keys?workspaceId=${encodeURIComponent(ws ?? '')}`, { bearer: authed() });
+  const rows = Array.isArray(out) ? out : isRecord(out) && Array.isArray(out.data) ? out.data : [];
+  return rows.map(toKey).filter((k): k is ApiKeyRow => k !== null);
+}
+
+export async function createKey(name: string, scopes?: string[]): Promise<{ row: ApiKeyRow; fullKey: string }> {
+  const ws = session.workspaceId();
+  const out = await call('internal/api-keys', { method: 'POST', bearer: authed(), body: { workspaceId: ws, name, ...(scopes ? { scopes } : {}) } });
+  const row = toKey(out);
+  const fullKey = isRecord(out) ? str(out.fullKey) : null;
+  if (!row || !fullKey) throw new ApiError(500, 'Unexpected key response');
+  return { row, fullKey };
+}
+
+export async function revokeKey(id: string): Promise<void> {
+  await call(`internal/api-keys/${encodeURIComponent(id)}`, { method: 'PATCH', bearer: authed(), body: { revokedAt: new Date().toISOString() } });
+}
+
+/** Numbers use the public /v1 API, so the console mints (once) and reuses its own key. */
+let pendingConsoleKey: Promise<string> | null = null;
+
+export function consoleKey(): Promise<string> {
+  const existing = session.consoleKey();
+  if (existing) return Promise.resolve(existing);
+  // One mint at a time: the numbers page fires several calls on load.
+  pendingConsoleKey ??= createKey('Console', ['engines:read', 'engines:write'])
+    .then(({ fullKey }) => { write(CONSOLE_KEY, fullKey); return fullKey; })
+    .finally(() => { pendingConsoleKey = null; });
+  return pendingConsoleKey;
+}
+
+export type NumberStatus = 'starting' | 'qr' | 'pairing_code' | 'link_failed' | 'syncing' | 'connected' | 'reconnecting' | 'offline' | 'removed' | 'disconnected';
+export interface NumberRow { id: string; phoneNumber: string | null; status: string; qr: string | null; pairingCode: string | null; linkError: string | null }
+
+function toNumber(v: unknown): NumberRow | null {
+  if (!isRecord(v)) return null;
+  const id = str(v.id);
+  const status = str(v.status);
+  if (!id || !status) return null;
+  return { id, phoneNumber: str(v.phone_number), status, qr: str(v.qr), pairingCode: str(v.pairing_code), linkError: str(v.link_error) };
+}
+
+/** A /v1 call with the console key; if the key was revoked (401), forget it and mint a fresh one once. */
+async function v1(path: string, init: { method?: string; body?: unknown }): Promise<unknown> {
+  try {
+    return await call(path, { ...init, bearer: await consoleKey() });
+  } catch (e) {
+    if (!(e instanceof ApiError) || e.status !== 401) throw e;
+    write(CONSOLE_KEY, null);
+    return call(path, { ...init, bearer: await consoleKey() });
+  }
+}
+
+export async function listNumbers(): Promise<NumberRow[]> {
+  const out = await v1('v1/numbers', {});
+  const rows = Array.isArray(out) ? out : isRecord(out) && Array.isArray(out.data) ? out.data : [];
+  return rows.map(toNumber).filter((n): n is NumberRow => n !== null);
+}
+
+export async function addNumber(linkMethod: 'qr' | 'pairing_code', phone?: string): Promise<NumberRow> {
+  const out = await v1('v1/numbers', {
+    method: 'POST',
+    body: { link_method: linkMethod, ...(phone ? { phone_number: phone } : {}) },
+  });
+  const row = toNumber(out);
+  if (!row) throw new ApiError(500, 'Unexpected number response');
+  return row;
+}
+
+export async function getNumber(id: string): Promise<NumberRow> {
+  const out = await v1(`v1/numbers/${encodeURIComponent(id)}`, {});
+  const row = toNumber(out);
+  if (!row) throw new ApiError(500, 'Unexpected number response');
+  return row;
+}
+
+export const API_PLANS = [
+  { n: 1, label: '1 Number', monthly: 15, yearly: 144 },
+  { n: 3, label: '3 Numbers', monthly: 39, yearly: 374 },
+  { n: 10, label: '10 Numbers', monthly: 99, yearly: 950 },
+] as const;
+
+/** Chargebee hosted checkout; the backend returns to dev.blueticks.co/billing for console accounts (BE#3274). */
+export async function checkoutUrl(n: 1 | 3 | 10, interval: 'Monthly' | 'Yearly'): Promise<string> {
+  const out = await call('actions', { method: 'POST', bearer: authed(), body: { cmd: 'chargebee.getCheckoutPage', item_price_id: `API-USD-${interval}-N${n}` } });
+  const url = isRecord(out) ? str(out.checkoutPageUrl) : null;
+  if (!url || !url.startsWith('https://')) throw new ApiError(500, 'No checkout link returned');
+  return url;
+}
