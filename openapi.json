@@ -52,6 +52,10 @@
       "description": "Create and inspect WhatsApp newsletters (channels) via the connected engine."
     },
     {
+      "name": "Numbers",
+      "description": "Add WhatsApp Numbers to the account and follow their link state."
+    },
+    {
       "name": "Ping",
       "description": "Connectivity probe for the Blueticks API and the account's WhatsApp engine(s)."
     },
@@ -7981,6 +7985,548 @@
           }
         },
         "operationId": "engines.list"
+      }
+    },
+    "/v1/numbers": {
+      "get": {
+        "tags": [
+          "Numbers"
+        ],
+        "summary": "List Numbers",
+        "security": [
+          {
+            "BearerAuth": [
+              "engines:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ],
+                      "description": "Always `true` on success responses."
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "description": "The Number id."
+                          },
+                          "phone_number": {
+                            "type": "string",
+                            "description": "E.164, once known."
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "starting",
+                              "qr",
+                              "pairing_code",
+                              "link_failed",
+                              "syncing",
+                              "connected",
+                              "reconnecting",
+                              "offline",
+                              "removed",
+                              "disconnected",
+                              "plan_required"
+                            ],
+                            "description": "Where the Number is: linking (starting, qr, pairing_code, link_failed), up (syncing, connected, reconnecting), or down (offline, removed, disconnected, plan_required)."
+                          },
+                          "link_method": {
+                            "type": "string",
+                            "enum": [
+                              "qr",
+                              "pairing_code"
+                            ]
+                          },
+                          "qr": {
+                            "type": "string",
+                            "description": "QR payload to render while status is qr; it rotates, so poll."
+                          },
+                          "pairing_code": {
+                            "type": "string",
+                            "description": "Code to type in WhatsApp > Linked devices while status is pairing_code."
+                          },
+                          "link_error": {
+                            "type": "string",
+                            "description": "Why the link failed, while status is link_failed."
+                          },
+                          "connected_at": {
+                            "type": "string"
+                          },
+                          "first_connected_at": {
+                            "type": "string"
+                          },
+                          "created_at": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "status",
+                          "link_method"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request — invalid params or body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "API key lacks the required scope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed — see `error.details` for per-field issues.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded — back off and retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "numbers.list"
+      },
+      "post": {
+        "tags": [
+          "Numbers"
+        ],
+        "summary": "Add a Number",
+        "security": [
+          {
+            "BearerAuth": [
+              "engines:write"
+            ]
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "link_method": {
+                    "type": "string",
+                    "enum": [
+                      "qr",
+                      "pairing_code"
+                    ]
+                  },
+                  "phone_number": {
+                    "type": "string",
+                    "pattern": "^\\+[1-9][0-9]{7,14}$"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ],
+                      "description": "Always `true` on success responses."
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "description": "The Number id."
+                        },
+                        "phone_number": {
+                          "type": "string",
+                          "description": "E.164, once known."
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "starting",
+                            "qr",
+                            "pairing_code",
+                            "link_failed",
+                            "syncing",
+                            "connected",
+                            "reconnecting",
+                            "offline",
+                            "removed",
+                            "disconnected",
+                            "plan_required"
+                          ],
+                          "description": "Where the Number is: linking (starting, qr, pairing_code, link_failed), up (syncing, connected, reconnecting), or down (offline, removed, disconnected, plan_required)."
+                        },
+                        "link_method": {
+                          "type": "string",
+                          "enum": [
+                            "qr",
+                            "pairing_code"
+                          ]
+                        },
+                        "qr": {
+                          "type": "string",
+                          "description": "QR payload to render while status is qr; it rotates, so poll."
+                        },
+                        "pairing_code": {
+                          "type": "string",
+                          "description": "Code to type in WhatsApp > Linked devices while status is pairing_code."
+                        },
+                        "link_error": {
+                          "type": "string",
+                          "description": "Why the link failed, while status is link_failed."
+                        },
+                        "connected_at": {
+                          "type": "string"
+                        },
+                        "first_connected_at": {
+                          "type": "string"
+                        },
+                        "created_at": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "status",
+                        "link_method"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request — invalid params or body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "API key lacks the required scope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed — see `error.details` for per-field issues.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded — back off and retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "numbers.create"
+      }
+    },
+    "/v1/numbers/{id}": {
+      "get": {
+        "tags": [
+          "Numbers"
+        ],
+        "summary": "Get a Number",
+        "security": [
+          {
+            "BearerAuth": [
+              "engines:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ],
+                      "description": "Always `true` on success responses."
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "description": "The Number id."
+                        },
+                        "phone_number": {
+                          "type": "string",
+                          "description": "E.164, once known."
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "starting",
+                            "qr",
+                            "pairing_code",
+                            "link_failed",
+                            "syncing",
+                            "connected",
+                            "reconnecting",
+                            "offline",
+                            "removed",
+                            "disconnected",
+                            "plan_required"
+                          ],
+                          "description": "Where the Number is: linking (starting, qr, pairing_code, link_failed), up (syncing, connected, reconnecting), or down (offline, removed, disconnected, plan_required)."
+                        },
+                        "link_method": {
+                          "type": "string",
+                          "enum": [
+                            "qr",
+                            "pairing_code"
+                          ]
+                        },
+                        "qr": {
+                          "type": "string",
+                          "description": "QR payload to render while status is qr; it rotates, so poll."
+                        },
+                        "pairing_code": {
+                          "type": "string",
+                          "description": "Code to type in WhatsApp > Linked devices while status is pairing_code."
+                        },
+                        "link_error": {
+                          "type": "string",
+                          "description": "Why the link failed, while status is link_failed."
+                        },
+                        "connected_at": {
+                          "type": "string"
+                        },
+                        "first_connected_at": {
+                          "type": "string"
+                        },
+                        "created_at": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "status",
+                        "link_method"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request — invalid params or body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "API key lacks the required scope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed — see `error.details` for per-field issues.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded — back off and retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "operationId": "numbers.get"
       }
     },
     "/v1/uploads": {
@@ -25473,6 +26019,101 @@
           "subscribers",
           "invite",
           "verification"
+        ],
+        "additionalProperties": false
+      },
+      "CreateNumberRequest": {
+        "type": "object",
+        "properties": {
+          "link_method": {
+            "type": "string",
+            "enum": [
+              "qr",
+              "pairing_code"
+            ]
+          },
+          "phone_number": {
+            "type": "string",
+            "pattern": "^\\+[1-9][0-9]{7,14}$"
+          }
+        },
+        "additionalProperties": false
+      },
+      "NumberResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The Number id."
+          },
+          "phone_number": {
+            "type": "string",
+            "nullable": true,
+            "description": "E.164, once known."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "starting",
+              "qr",
+              "pairing_code",
+              "link_failed",
+              "syncing",
+              "connected",
+              "reconnecting",
+              "offline",
+              "removed",
+              "disconnected",
+              "plan_required"
+            ],
+            "description": "Where the Number is: linking (starting, qr, pairing_code, link_failed), up (syncing, connected, reconnecting), or down (offline, removed, disconnected, plan_required)."
+          },
+          "link_method": {
+            "type": "string",
+            "enum": [
+              "qr",
+              "pairing_code"
+            ]
+          },
+          "qr": {
+            "type": "string",
+            "nullable": true,
+            "description": "QR payload to render while status is qr; it rotates, so poll."
+          },
+          "pairing_code": {
+            "type": "string",
+            "nullable": true,
+            "description": "Code to type in WhatsApp > Linked devices while status is pairing_code."
+          },
+          "link_error": {
+            "type": "string",
+            "nullable": true,
+            "description": "Why the link failed, while status is link_failed."
+          },
+          "connected_at": {
+            "type": "string",
+            "nullable": true
+          },
+          "first_connected_at": {
+            "type": "string",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "phone_number",
+          "status",
+          "link_method",
+          "qr",
+          "pairing_code",
+          "link_error",
+          "connected_at",
+          "first_connected_at",
+          "created_at"
         ],
         "additionalProperties": false
       },
