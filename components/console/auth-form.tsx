@@ -4,6 +4,8 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { login, signup } from '@/lib/console/api';
 import { readConsoleSignupAttribution } from '@/lib/console/attribution-browser';
+import { stashSignInEmail, takeSignInEmail } from '@/lib/console/prefill';
+import { showSignInShortcut } from '@/lib/console/submit-state';
 import { Button, Card, CopyButton, ErrorLine, Field, Shell, useSubmit } from './ui';
 
 const SNIPPET = `curl -X POST https://api.blueticks.co/v1/messages/972501234567@c.us \\
@@ -45,13 +47,13 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [reveal, setReveal] = useState(false);
-  // The sign-in link from "email already has an account" carries the address so the user does not retype it.
+  // "Already registered" on signup stashes the address (sessionStorage, not the URL) so the user does not retype it.
   useEffect(() => {
     if (mode !== 'login') return;
-    const prefill = new URLSearchParams(window.location.search).get('email');
+    const prefill = takeSignInEmail();
     if (prefill) setEmail(prefill);
   }, [mode]);
-  const { busy, error, code, submit } = useSubmit(async () => {
+  const { busy, error, code, submit, reset } = useSubmit(async () => {
     if (mode === 'signup') await signup(email, password, readConsoleSignupAttribution()); else await login(email, password);
     router.replace('/console/keys');
   });
@@ -63,16 +65,16 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
         <div className="order-1 min-w-0 md:order-2">
           <Card title={isSignup ? 'Create your API account' : 'Sign in to the console'}>
             <form onSubmit={submit}>
-              <Field label="Email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+              <Field label="Email" type="email" autoComplete="email" required value={email} onChange={(e) => { setEmail(e.target.value); reset(); }} />
               <Field label="Password" type={reveal ? 'text' : 'password'} autoComplete={isSignup ? 'new-password' : 'current-password'} required minLength={isSignup ? 8 : undefined} hint={isSignup ? 'At least 8 characters.' : undefined} value={password} onChange={(e) => setPassword(e.target.value)} />
               <label className="-mt-2 mb-4 flex items-center gap-2 text-xs" style={{ color: 'var(--d-ink-3)' }}>
                 <input type="checkbox" checked={reveal} onChange={(e) => setReveal(e.target.checked)} /> Show password
               </label>
               <ErrorLine message={error} />
-              {code === 'email_taken' && (
-                <Link className="mb-4 inline-flex min-h-11 w-full items-center justify-center rounded-lg border px-4 py-2 text-sm font-medium" style={{ borderColor: 'var(--bt-blue)', color: 'var(--bt-blue)' }} href={`/console/login?email=${encodeURIComponent(email)}`}>
+              {showSignInShortcut(code) && (
+                <Button type="button" variant="ghost" style={{ width: '100%', marginBottom: '1rem' }} onClick={() => { stashSignInEmail(email); router.push('/console/login'); }}>
                   Sign in
-                </Link>
+                </Button>
               )}
               <Button type="submit" disabled={busy} style={{ width: '100%' }}>{busy ? 'One moment…' : isSignup ? 'Create account' : 'Sign in'}</Button>
             </form>

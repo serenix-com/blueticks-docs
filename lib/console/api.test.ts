@@ -105,3 +105,24 @@ describe('console signup (#51)', () => {
     expect(events).toEqual([['event', 'website_signup_completed', { event_category: 'conversion', signup_location: 'dev_console', method: 'email', transport_type: 'beacon' }]]);
   });
 });
+
+describe('signup duplicate email', () => {
+  beforeEach(() => { vi.resetModules(); installStorage(); });
+  afterEach(() => { vi.unstubAllGlobals(); });
+  it('409 + duplicate text becomes ApiError code email_taken with no raw text', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json(409, { name: 'Conflict', message: 'email: value already exists.', code: 409 })));
+    const { signup, ApiError } = await import('./api');
+    const err = await signup('a@b.co', 'password1').catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ApiError);
+    if (err instanceof ApiError) {
+      expect(err.code).toBe('email_taken');
+      expect(err.message).not.toMatch(/value already exists/);
+    }
+  });
+  it('the same text on a 500 is not email_taken', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json(500, { message: 'email: value already exists.' })));
+    const { signup, ApiError } = await import('./api');
+    const err = await signup('a@b.co', 'password1').catch((e: unknown) => e);
+    expect(err instanceof ApiError && err.code).toBeFalsy();
+  });
+});
