@@ -26,3 +26,15 @@ describe('friendlyError', () => {
     expect(friendlyError(keys, 400, 'Key name is too long').message).toBe('Key name is too long');
   });
 });
+
+describe('email_taken gating (review #56)', () => {
+  it('needs status 409 AND the duplicate text', () => {
+    expect(friendlyError(signup, 409, 'email: value already exists.').code).toBe('email_taken');
+    expect(friendlyError(signup, 500, 'email: value already exists.').code).toBeUndefined();
+    expect(friendlyError(signup, 400, 'email: value already exists.').code).toBeUndefined();
+    expect(friendlyError(signup, 409, 'Something else conflicted').code).toBeUndefined();
+  });
+  it('never leaks the raw duplicate text on a non-409', () => {
+    expect(friendlyError(signup, 500, 'email: value already exists.').message).not.toMatch(/already exists/);
+  });
+});

@@ -2,7 +2,8 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode, type FormEvent } from 'react';
-import { ApiError, session } from '@/lib/console/api';
+import { session } from '@/lib/console/api';
+import { failureState } from '@/lib/console/submit-state';
 import type { ConsoleErrorCode } from '@/lib/console/errors';
 
 export function useGuard(): boolean {
@@ -82,9 +83,11 @@ export function useSubmit(action: () => Promise<void>) {
     try {
       await action();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong');
-      setCode(err instanceof ApiError && err.code ? err.code : null);
+      const f = failureState(err);
+      setError(f.error);
+      setCode(f.code);
     } finally { setBusy(false); }
   };
-  return { busy, error, code, submit };
+  const reset = () => { setError(null); setCode(null); };
+  return { busy, error, code, submit, reset };
 }
