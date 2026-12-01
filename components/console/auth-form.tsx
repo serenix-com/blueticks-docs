@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { login, signup } from '@/lib/console/api';
 import { readConsoleSignupAttribution } from '@/lib/console/attribution-browser';
 import { Button, Card, ErrorLine, Field, Shell, useSubmit } from './ui';
@@ -10,7 +10,13 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const { busy, error, submit } = useSubmit(async () => {
+  // The sign-in link from "email already has an account" carries the address so the user does not retype it.
+  useEffect(() => {
+    if (mode !== 'login') return;
+    const prefill = new URLSearchParams(window.location.search).get('email');
+    if (prefill) setEmail(prefill);
+  }, [mode]);
+  const { busy, error, code, submit } = useSubmit(async () => {
     if (mode === 'signup') await signup(email, password, readConsoleSignupAttribution()); else await login(email, password);
     router.replace('/console/keys');
   });
@@ -22,6 +28,11 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
           <Field label="Email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
           <Field label="Password" type="password" autoComplete={isSignup ? 'new-password' : 'current-password'} required minLength={isSignup ? 8 : undefined} value={password} onChange={(e) => setPassword(e.target.value)} />
           <ErrorLine message={error} />
+          {code === 'email_taken' && (
+            <Link className="mb-3 inline-block rounded-lg border px-4 py-2 text-sm font-medium" style={{ borderColor: 'var(--bt-blue)', color: 'var(--bt-blue)' }} href={`/console/login?email=${encodeURIComponent(email)}`}>
+              Sign in
+            </Link>
+          )}
           <Button type="submit" disabled={busy}>{busy ? 'One moment…' : isSignup ? 'Create account' : 'Sign in'}</Button>
         </form>
         <p className="mt-4 text-sm" style={{ color: 'var(--d-ink-3)' }}>
