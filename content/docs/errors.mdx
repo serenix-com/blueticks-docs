@@ -124,8 +124,8 @@ lift the limit.
 
 ## Per-key rate limits
 
-Separate from the free plan quota, every API key also has short per-minute
-limits that apply on **every plan**, paid included. For example,
+Separate from the free plan quota, most REST endpoints also have short
+per-minute limits per API key that apply on **every plan**, paid included. For example,
 `POST /v1/scheduled-messages/{chatId}` allows 60 requests per minute per key,
 and `GET /v1/scheduled-messages/{id}` allows 600. Past a limit the API answers
 `429` with `Retry-After` (seconds until the minute window resets) plus
