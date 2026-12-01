@@ -59,9 +59,10 @@ export function Field({ label, ...props }: { label: string } & React.InputHTMLAt
   );
 }
 
-export function Button({ children, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
+export function Button({ children, variant = 'primary', style, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'ghost' }) {
+  const primary = variant === 'primary';
   return (
-    <button {...props} className="rounded-lg px-4 py-2 text-sm font-medium disabled:opacity-50" style={{ background: 'var(--bt-blue)', color: '#fff' }}>
+    <button {...props} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-[var(--bt-blue-glow)] disabled:opacity-50" style={{ background: primary ? 'var(--bt-blue)' : 'transparent', color: primary ? '#fff' : 'var(--d-ink-2)', border: primary ? 'none' : '1px solid var(--d-border-2)', ...style }}>
       {children}
     </button>
   );

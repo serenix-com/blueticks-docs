@@ -27,19 +27,19 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
     <Shell signedIn={false}>
       <Card title={isSignup ? 'Create your API account' : 'Sign in'}>
         <form onSubmit={submit}>
-          <Field label="Email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+          <Field label="Email" type="email" autoComplete="email" required value={email} onChange={(e) => { setEmail(e.target.value); reset(); }} />
           <Field label="Password" type="password" autoComplete={isSignup ? 'new-password' : 'current-password'} required minLength={isSignup ? 8 : undefined} value={password} onChange={(e) => setPassword(e.target.value)} />
           <ErrorLine message={error} />
           {showSignInShortcut(code) && (
-            <button type="button" className="mb-3 mr-3 rounded-lg border px-4 py-2 text-sm font-medium" style={{ borderColor: 'var(--bt-blue)', color: 'var(--bt-blue)' }} onClick={() => { stashSignInEmail(email); router.push('/console/login'); }}>
+            <Button type="button" style={{ width: '100%', marginBottom: '0.75rem' }} onClick={() => { stashSignInEmail(email); router.push('/console/login'); }}>
               Sign in
-            </button>
+            </Button>
           )}
-          <Button type="submit" disabled={busy}>{busy ? 'One moment…' : isSignup ? 'Create account' : 'Sign in'}</Button>
+          <Button type="submit" variant={showSignInShortcut(code) ? 'ghost' : 'primary'} disabled={busy} style={{ width: '100%' }}>{busy ? 'One moment…' : isSignup ? 'Create account' : 'Sign in'}</Button>
         </form>
-        <p className="mt-4 text-sm" style={{ color: 'var(--d-ink-3)' }}>
+        {!showSignInShortcut(code) && <p className="mt-4 text-sm" style={{ color: 'var(--d-ink-3)' }}>
           {isSignup ? <>Already have an account? <Link className="underline" href="/console/login">Sign in</Link></> : <>New here? <Link className="underline" href="/console/signup">Create an account</Link></>}
-        </p>
+        </p>}
       </Card>
     </Shell>
   );
