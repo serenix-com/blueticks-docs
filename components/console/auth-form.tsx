@@ -21,7 +21,7 @@ const POINTS = [
 
 function Pitch() {
   return (
-    <div className="flex min-w-0 flex-col justify-center">
+    <div className="flex min-w-0 flex-col justify-center md:self-center">
       <h1 className="text-3xl font-semibold tracking-tight">WhatsApp messaging, as an API.</h1>
       <ul className="mt-5 space-y-3 text-sm" style={{ color: 'var(--d-ink-2)' }}>
         {POINTS.map((p) => (
@@ -36,7 +36,7 @@ function Pitch() {
           <span>Send a message</span>
           <CopyButton value={SNIPPET} />
         </div>
-        <pre className="overflow-x-auto p-4 text-xs leading-relaxed" style={{ color: 'var(--d-ink-2)' }}><code>{SNIPPET}</code></pre>
+        <pre className="whitespace-pre-wrap break-all p-4 text-xs leading-relaxed" style={{ color: 'var(--d-ink-2)' }}><code>{SNIPPET}</code></pre>
       </div>
     </div>
   );
@@ -72,15 +72,15 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
               </label>
               <ErrorLine message={error} />
               {showSignInShortcut(code) && (
-                <Button type="button" variant="ghost" style={{ width: '100%', marginBottom: '1rem' }} onClick={() => { stashSignInEmail(email); router.push('/console/login'); }}>
+                <Button type="button" style={{ width: '100%', marginBottom: '0.75rem' }} onClick={() => { stashSignInEmail(email); router.push('/console/login'); }}>
                   Sign in
                 </Button>
               )}
-              <Button type="submit" disabled={busy} style={{ width: '100%' }}>{busy ? 'One moment…' : isSignup ? 'Create account' : 'Sign in'}</Button>
+              <Button type="submit" variant={showSignInShortcut(code) ? 'ghost' : 'primary'} disabled={busy} style={{ width: '100%' }}>{busy ? 'One moment…' : isSignup ? 'Create account' : 'Sign in'}</Button>
             </form>
-            <p className="mt-4 text-sm" style={{ color: 'var(--d-ink-3)' }}>
+            {!showSignInShortcut(code) && <p className="mt-4 text-sm" style={{ color: 'var(--d-ink-3)' }}>
               {isSignup ? <>Already have an account? <Link className="underline" href="/console/login">Sign in</Link></> : <>New here? <Link className="underline" href="/console/signup">Create an account</Link></>}
-            </p>
+            </p>}
           </Card>
         </div>
       </div>
