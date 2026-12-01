@@ -126,3 +126,42 @@ describe('signup duplicate email', () => {
     expect(err instanceof ApiError && err.code).toBeFalsy();
   });
 });
+
+describe('Add Number end to end (#2839)', () => {
+  beforeEach(() => { const s = installStorage(); s.set('bt-console-key', 'bt_live_k'); vi.resetModules(); });
+  afterEach(() => { vi.unstubAllGlobals(); });
+  // The exact body prod returned for a bare-digits phone number (zod 400 through the v1 error envelope).
+  const BE_BODY = {
+    code: 'invalid_request',
+    message: 'phone_number: phone_number must be E.164 (+digits)',
+    requestId: 'r', request_id: 'r',
+    details: [{ path: 'phone_number', code: 'invalid_string', message: 'phone_number must be E.164 (+digits)' }],
+  };
+  it('turns that body into the plain "+ and country code" message', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json(400, BE_BODY)));
+    const { addNumber } = await import('./api');
+    const { PHONE_FORMAT_MESSAGE } = await import('./errors');
+    await expect(addNumber('pairing_code', '+35797418529')).rejects.toMatchObject({ status: 400, message: PHONE_FORMAT_MESSAGE });
+  });
+  it('maps the "required" 400 (phone_number missing) the same way, by path not text', async () => {
+    const body = {
+      code: 'invalid_request',
+      message: 'phone_number: phone_number is required when link_method is pairing_code',
+      requestId: 'r', request_id: 'r',
+      details: [{ path: 'phone_number', code: 'custom', message: 'phone_number is required when link_method is pairing_code' }],
+    };
+    vi.stubGlobal('fetch', vi.fn(async () => json(400, body)));
+    const { addNumber } = await import('./api');
+    const { PHONE_FORMAT_MESSAGE } = await import('./errors');
+    await expect(addNumber('pairing_code', '+35797418529')).rejects.toMatchObject({ message: PHONE_FORMAT_MESSAGE });
+  });
+  it('blocks an empty phone for a pairing code before any request', async () => {
+    const fetchMock = vi.fn(async () => json(200, {}));
+    vi.stubGlobal('fetch', fetchMock);
+    const { addNumber } = await import('./api');
+    const { PHONE_FORMAT_MESSAGE } = await import('./errors');
+    await expect(addNumber('pairing_code', '  ')).rejects.toMatchObject({ status: 400, message: PHONE_FORMAT_MESSAGE });
+    await expect(addNumber('pairing_code')).rejects.toMatchObject({ message: PHONE_FORMAT_MESSAGE });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});

@@ -8,6 +8,8 @@ export interface FriendlyError { message: string; code?: ConsoleErrorCode }
 export const EMAIL_TAKEN_MESSAGE = 'This email is already registered. Try signing in.';
 export const NETWORK_MESSAGE = 'We could not reach Blueticks. Check your connection and try again.';
 export const BAD_CREDENTIALS_MESSAGE = 'That email and password do not match. Check them and try again.';
+export const PHONE_FORMAT_MESSAGE = 'Enter the number in international format with a + and the country code, for example +14155550123.';
+export const API_PLAN_REQUIRED_MESSAGE = 'Choose an API plan on the Billing page to add a Number.';
 const SERVER_MESSAGE = 'Something went wrong on our side. Please try again in a minute.';
 const GENERIC_MESSAGE = 'We could not complete that. Please try again.';
 
@@ -22,7 +24,15 @@ export interface CallContext { path: string; method: string }
 function isSignup(ctx: CallContext): boolean { return ctx.path === 'users' && ctx.method === 'POST'; }
 function isLogin(ctx: CallContext): boolean { return ctx.path === 'authentication'; }
 
-export function friendlyError(ctx: CallContext, status: number, raw: string | null): FriendlyError {
+/** Machine fields of the /v1 error envelope: `code` and the `details[].path` of a validation failure. */
+export interface ErrorBody { code?: string; paths?: readonly string[] }
+
+function isAddNumber(ctx: CallContext): boolean { return ctx.path === 'v1/numbers' && ctx.method === 'POST'; }
+
+export function friendlyError(ctx: CallContext, status: number, raw: string | null, body: ErrorBody = {}): FriendlyError {
+  // Add Number. Matched on status + the envelope's machine code / field path, never on the message text.
+  if (isAddNumber(ctx) && status === 400 && body.code === 'invalid_request' && body.paths?.includes('phone_number')) return { message: PHONE_FORMAT_MESSAGE };
+  if (isAddNumber(ctx) && status === 402 && body.code === 'api_plan_required') return { message: API_PLAN_REQUIRED_MESSAGE };
   // feathers-mongoose turns a Mongo duplicate key (11000) into a Conflict: HTTP 409 + "<field>: <value> already exists."
   // Both must match, so a reworded 409 or the same text on another status is never read as "email taken".
   if (isSignup(ctx) && status === 409 && raw !== null && DUPLICATE.test(raw)) return { message: EMAIL_TAKEN_MESSAGE, code: 'email_taken' };

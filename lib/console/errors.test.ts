@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BAD_CREDENTIALS_MESSAGE, EMAIL_TAKEN_MESSAGE, friendlyError } from './errors';
+import { API_PLAN_REQUIRED_MESSAGE, PHONE_FORMAT_MESSAGE, BAD_CREDENTIALS_MESSAGE, EMAIL_TAKEN_MESSAGE, friendlyError } from './errors';
 
 const signup = { path: 'users', method: 'POST' };
 const login = { path: 'authentication', method: 'POST' };
@@ -36,5 +36,24 @@ describe('email_taken gating (review #56)', () => {
   });
   it('never leaks the raw duplicate text on a non-409', () => {
     expect(friendlyError(signup, 500, 'email: value already exists.').message).not.toMatch(/already exists/);
+  });
+});
+
+describe('add Number errors (#2839)', () => {
+  const add = { path: 'v1/numbers', method: 'POST' };
+  const raw = 'phone_number: phone_number must be E.164 (+digits)';
+  it('a phone_number validation failure asks for the + format', () => {
+    expect(friendlyError(add, 400, raw, { code: 'invalid_request', paths: ['phone_number'] }).message).toBe(PHONE_FORMAT_MESSAGE);
+  });
+  it('is not decided by the text alone', () => {
+    expect(friendlyError(add, 400, raw).message).not.toBe(PHONE_FORMAT_MESSAGE);
+    expect(friendlyError(add, 400, raw, { code: 'invalid_request', paths: ['link_method'] }).message).not.toBe(PHONE_FORMAT_MESSAGE);
+    expect(friendlyError(add, 500, raw, { code: 'internal_error', paths: ['phone_number'] }).message).not.toBe(PHONE_FORMAT_MESSAGE);
+  });
+  it('402 api_plan_required points to Billing', () => {
+    expect(friendlyError(add, 402, 'Choose an API plan to add a Number.', { code: 'api_plan_required' }).message).toBe(API_PLAN_REQUIRED_MESSAGE);
+  });
+  it('the same code on another endpoint is untouched', () => {
+    expect(friendlyError({ path: 'v1/messages', method: 'POST' }, 402, 'x', { code: 'api_plan_required' }).message).not.toBe(API_PLAN_REQUIRED_MESSAGE);
   });
 });

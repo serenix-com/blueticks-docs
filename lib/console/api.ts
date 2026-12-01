@@ -2,7 +2,7 @@
 // (keys, checkout) and with a console-owned API key (numbers). No `any`, every response is narrowed.
 import type { SignupAttributionBody } from './attribution';
 import { trackConsoleSignupCompleted } from './attribution-browser';
-import { friendlyError, NETWORK_MESSAGE, type ConsoleErrorCode } from './errors';
+import { friendlyError, NETWORK_MESSAGE, PHONE_FORMAT_MESSAGE, type ConsoleErrorCode, type ErrorBody } from './errors';
 
 export const API_BASE: string = (process.env.NEXT_PUBLIC_CONSOLE_API_BASE ?? 'https://api.blueticks.co').replace(/\/$/, '');
 
@@ -37,6 +37,13 @@ export const session = {
   clear(): void { write(TOKEN_KEY, null); write(WORKSPACE_KEY, null); write(CONSOLE_KEY, null); },
 };
 
+/** The /v1 envelope's machine fields: `code`, and the `path` of each validation detail. */
+function errorBody(json: unknown): ErrorBody {
+  if (!isRecord(json)) return {};
+  const paths = Array.isArray(json.details) ? json.details.flatMap((d) => (isRecord(d) && typeof d.path === 'string' ? [d.path] : [])) : [];
+  return { ...(typeof json.code === 'string' ? { code: json.code } : {}), paths };
+}
+
 async function call(path: string, init: { method?: string; body?: unknown; bearer?: string | null }): Promise<unknown> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (init.bearer) headers.Authorization = `Bearer ${init.bearer}`;
@@ -54,7 +61,7 @@ async function call(path: string, init: { method?: string; body?: unknown; beare
     // Accounts without a paid plan share the free quota; on /v1 that wall means "pick a plan first".
     if (res.status === 429 && path.startsWith('v1/')) throw new ApiError(429, 'This account has no active plan yet. Choose one on the Billing page, then add a Number.');
     const raw = isRecord(json) ? str(json.message) ?? str(json.error) : null;
-    const friendly = friendlyError({ path, method }, res.status, raw);
+    const friendly = friendlyError({ path, method }, res.status, raw, errorBody(json));
     throw new ApiError(res.status, friendly.message, friendly.code);
   }
   return json;
@@ -176,6 +183,8 @@ export async function listNumbers(): Promise<NumberRow[]> {
 }
 
 export async function addNumber(linkMethod: 'qr' | 'pairing_code', phone?: string): Promise<NumberRow> {
+  // A pairing code needs the number; stop here with the same plain message instead of a doomed POST.
+  if (linkMethod === 'pairing_code' && (phone === undefined || phone.trim() === '')) throw new ApiError(400, PHONE_FORMAT_MESSAGE);
   const out = await v1('v1/numbers', {
     method: 'POST',
     body: { link_method: linkMethod, ...(phone ? { phone_number: phone } : {}) },

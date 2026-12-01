@@ -1,5 +1,6 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
+import { toE164Input } from '@/lib/console/phone';
 import { addNumber, getNumber, listNumbers, type NumberRow } from '@/lib/console/api';
 import { Button, Card, ErrorLine, Field, Shell, useGuard, useSubmit } from './ui';
 
@@ -27,7 +28,7 @@ export function NumbersPage() {
     return () => window.clearInterval(t);
   }, [linkingIds]);
   const add = useSubmit(async () => {
-    await addNumber(method, method === 'pairing_code' ? phone.trim() : phone.trim() || undefined);
+    await addNumber(method, toE164Input(phone) || undefined);
     await reload();
   });
   if (!ok) return null;
