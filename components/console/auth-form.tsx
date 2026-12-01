@@ -19,7 +19,7 @@ const POINTS = [
 
 function Pitch() {
   return (
-    <div className="flex flex-col justify-center">
+    <div className="flex min-w-0 flex-col justify-center">
       <h1 className="text-3xl font-semibold tracking-tight">WhatsApp messaging, as an API.</h1>
       <ul className="mt-5 space-y-3 text-sm" style={{ color: 'var(--d-ink-2)' }}>
         {POINTS.map((p) => (
@@ -29,7 +29,7 @@ function Pitch() {
           </li>
         ))}
       </ul>
-      <div className="mt-6 rounded-xl border" style={{ background: 'var(--d-bg-1)', borderColor: 'var(--d-border-2)' }}>
+      <div className="mt-6 min-w-0 overflow-hidden rounded-xl border" style={{ background: 'var(--d-bg-1)', borderColor: 'var(--d-border-2)' }}>
         <div className="flex items-center justify-between border-b px-4 py-2 text-xs" style={{ borderColor: 'var(--d-border)', color: 'var(--d-ink-4)' }}>
           <span>Send a message</span>
           <CopyButton value={SNIPPET} />
@@ -58,9 +58,9 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
   const isSignup = mode === 'signup';
   return (
     <Shell signedIn={false} wide>
-      <div className="grid items-center gap-10 py-4 md:grid-cols-2">
-        <div className="order-2 md:order-1"><Pitch /></div>
-        <div className="order-1 md:order-2">
+      <div className="grid grid-cols-1 items-center gap-10 py-4 md:grid-cols-2">
+        <div className="order-2 min-w-0 md:order-1"><Pitch /></div>
+        <div className="order-1 min-w-0 md:order-2">
           <Card title={isSignup ? 'Create your API account' : 'Sign in to the console'}>
             <form onSubmit={submit}>
               <Field label="Email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
