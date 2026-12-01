@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { login, signup } from '@/lib/console/api';
+import { readConsoleSignupAttribution } from '@/lib/console/attribution-browser';
 import { Button, Card, ErrorLine, Field, Shell, useSubmit } from './ui';
 
 export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
@@ -10,7 +11,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const { busy, error, submit } = useSubmit(async () => {
-    if (mode === 'signup') await signup(email, password); else await login(email, password);
+    if (mode === 'signup') await signup(email, password, readConsoleSignupAttribution()); else await login(email, password);
     router.replace('/console/keys');
   });
   const isSignup = mode === 'signup';
