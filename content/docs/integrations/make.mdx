@@ -141,7 +141,8 @@ actions are listed on the [Claude page](/docs/integrations/claude#what-claude-ca
 per 6-hour window, shared across the REST API and the MCP server** — each HTTP
 module run and each MCP tool call counts once. Windows are fixed in UTC:
 00:00–06:00, 06:00–12:00, 12:00–18:00, 18:00–24:00. Wait for the next window,
-or upgrade: any paid plan has no 6-hour quota. Watch out for scenarios that run on a
+or upgrade: any paid plan has no 6-hour quota. REST calls still have
+per-minute limits on every plan, see [Errors](/docs/errors#per-key-rate-limits). Watch out for scenarios that run on a
 short schedule — they burn the free quota quickly.
 
 **"No WhatsApp engine is connected".** Blueticks sends through the WhatsApp
