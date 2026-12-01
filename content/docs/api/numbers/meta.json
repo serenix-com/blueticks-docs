@@ -1,0 +1,9 @@
+{
+  "title": "Numbers",
+  "description": "Add WhatsApp Numbers to the account and follow their link state.",
+  "pages": [
+    "list-numbers",
+    "add-a-number",
+    "get-a-number"
+  ]
+}

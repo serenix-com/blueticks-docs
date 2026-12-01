@@ -52,6 +52,10 @@
       "description": "Create and inspect WhatsApp newsletters (channels) via the connected engine."
     },
     {
+      "name": "Numbers",
+      "description": "Add WhatsApp Numbers to the account and follow their link state."
+    },
+    {
       "name": "Ping",
       "description": "Connectivity probe for the Blueticks API and the account's WhatsApp engine(s)."
     },
@@ -419,6 +423,7 @@
                 "before-wa-send",
                 "bt-sent",
                 "sending",
+                "retrying",
                 "sent",
                 "sent_pending_ack",
                 "confirmed",
@@ -514,7 +519,7 @@
                         "properties": {
                           "id": {
                             "type": "string",
-                            "description": "Primary handle for the message. Scheduled sends: the queue id (accepted by GET/cancel /v1/scheduled-messages/{id}). Direct sends: the serialized WhatsApp message key (== waMessageKey._serialized), accepted by GET /v1/messages/{id}."
+                            "description": "Primary handle for the message. Scheduled sends: the queue id (accepted by GET/cancel /v1/scheduled-messages/{id}). Direct sends: the serialized WhatsApp message key (== waMessageKey._serialized), accepted by GET /v1/messages/{id}. A direct send answered 202 (not yet confirmed): its message id, accepted by GET /v1/scheduled-messages/{id} (`statusUrl`)."
                           },
                           "waMessageKey": {
                             "type": "object",
@@ -596,6 +601,7 @@
                               "before-wa-send",
                               "bt-sent",
                               "sending",
+                              "retrying",
                               "sent",
                               "sent_pending_ack",
                               "confirmed",
@@ -732,6 +738,10 @@
                             ],
                             "additionalProperties": false
                           },
+                          "statusUrl": {
+                            "type": "string",
+                            "description": "Set only on a 202 Accepted send that WhatsApp had not confirmed yet: GET this path for the message's status (pending until WhatsApp confirms it, then confirmed with its waMessageKey). Do not resend while it is pending."
+                          },
                           "warning": {
                             "type": "object",
                             "properties": {
@@ -752,6 +762,25 @@
                               "message"
                             ],
                             "additionalProperties": false
+                          },
+                          "communityRedirect": {
+                            "type": "object",
+                            "properties": {
+                              "from": {
+                                "type": "string",
+                                "description": "The Community's main group the request named."
+                              },
+                              "to": {
+                                "type": "string",
+                                "description": "The Community's Announcements group the message goes to (also `to`)."
+                              }
+                            },
+                            "required": [
+                              "from",
+                              "to"
+                            ],
+                            "additionalProperties": false,
+                            "description": "Set when a Community's main group was replaced by its Announcements group."
                           }
                         },
                         "required": [
@@ -884,7 +913,7 @@
           "Scheduled Messages"
         ],
         "summary": "Get scheduled message",
-        "description": "Get the current status of a message by ID.",
+        "description": "Get the current status of a message by ID. Also answers for an immediate send that was answered `202 Accepted` (its `statusUrl`): `pending` until WhatsApp confirms it, then `confirmed` with its `waMessageKey`. That status is kept for 24 hours; after that, track the message by its `waMessageKey`.",
         "security": [
           {
             "BearerAuth": [
@@ -912,7 +941,7 @@
                       "properties": {
                         "id": {
                           "type": "string",
-                          "description": "Primary handle for the message. Scheduled sends: the queue id (accepted by GET/cancel /v1/scheduled-messages/{id}). Direct sends: the serialized WhatsApp message key (== waMessageKey._serialized), accepted by GET /v1/messages/{id}."
+                          "description": "Primary handle for the message. Scheduled sends: the queue id (accepted by GET/cancel /v1/scheduled-messages/{id}). Direct sends: the serialized WhatsApp message key (== waMessageKey._serialized), accepted by GET /v1/messages/{id}. A direct send answered 202 (not yet confirmed): its message id, accepted by GET /v1/scheduled-messages/{id} (`statusUrl`)."
                         },
                         "waMessageKey": {
                           "type": "object",
@@ -994,6 +1023,7 @@
                             "before-wa-send",
                             "bt-sent",
                             "sending",
+                            "retrying",
                             "sent",
                             "sent_pending_ack",
                             "confirmed",
@@ -1130,6 +1160,10 @@
                           ],
                           "additionalProperties": false
                         },
+                        "statusUrl": {
+                          "type": "string",
+                          "description": "Set only on a 202 Accepted send that WhatsApp had not confirmed yet: GET this path for the message's status (pending until WhatsApp confirms it, then confirmed with its waMessageKey). Do not resend while it is pending."
+                        },
                         "warning": {
                           "type": "object",
                           "properties": {
@@ -1150,6 +1184,25 @@
                             "message"
                           ],
                           "additionalProperties": false
+                        },
+                        "communityRedirect": {
+                          "type": "object",
+                          "properties": {
+                            "from": {
+                              "type": "string",
+                              "description": "The Community's main group the request named."
+                            },
+                            "to": {
+                              "type": "string",
+                              "description": "The Community's Announcements group the message goes to (also `to`)."
+                            }
+                          },
+                          "required": [
+                            "from",
+                            "to"
+                          ],
+                          "additionalProperties": false,
+                          "description": "Set when a Community's main group was replaced by its Announcements group."
                         }
                       },
                       "required": [
@@ -1426,7 +1479,7 @@
                       "properties": {
                         "id": {
                           "type": "string",
-                          "description": "Primary handle for the message. Scheduled sends: the queue id (accepted by GET/cancel /v1/scheduled-messages/{id}). Direct sends: the serialized WhatsApp message key (== waMessageKey._serialized), accepted by GET /v1/messages/{id}."
+                          "description": "Primary handle for the message. Scheduled sends: the queue id (accepted by GET/cancel /v1/scheduled-messages/{id}). Direct sends: the serialized WhatsApp message key (== waMessageKey._serialized), accepted by GET /v1/messages/{id}. A direct send answered 202 (not yet confirmed): its message id, accepted by GET /v1/scheduled-messages/{id} (`statusUrl`)."
                         },
                         "waMessageKey": {
                           "type": "object",
@@ -1508,6 +1561,7 @@
                             "before-wa-send",
                             "bt-sent",
                             "sending",
+                            "retrying",
                             "sent",
                             "sent_pending_ack",
                             "confirmed",
@@ -1644,6 +1698,10 @@
                           ],
                           "additionalProperties": false
                         },
+                        "statusUrl": {
+                          "type": "string",
+                          "description": "Set only on a 202 Accepted send that WhatsApp had not confirmed yet: GET this path for the message's status (pending until WhatsApp confirms it, then confirmed with its waMessageKey). Do not resend while it is pending."
+                        },
                         "warning": {
                           "type": "object",
                           "properties": {
@@ -1664,6 +1722,25 @@
                             "message"
                           ],
                           "additionalProperties": false
+                        },
+                        "communityRedirect": {
+                          "type": "object",
+                          "properties": {
+                            "from": {
+                              "type": "string",
+                              "description": "The Community's main group the request named."
+                            },
+                            "to": {
+                              "type": "string",
+                              "description": "The Community's Announcements group the message goes to (also `to`)."
+                            }
+                          },
+                          "required": [
+                            "from",
+                            "to"
+                          ],
+                          "additionalProperties": false,
+                          "description": "Set when a Community's main group was replaced by its Announcements group."
                         }
                       },
                       "required": [
@@ -2214,7 +2291,8 @@
                         "poll_vote_webhook",
                         "reply_to_my_message_webhook",
                         "message_deleted_revoked_webhook",
-                        "message_edited_webhook"
+                        "message_edited_webhook",
+                        "number.status_changed"
                       ]
                     },
                     "minItems": 1
@@ -2711,7 +2789,8 @@
                         "poll_vote_webhook",
                         "reply_to_my_message_webhook",
                         "message_deleted_revoked_webhook",
-                        "message_edited_webhook"
+                        "message_edited_webhook",
+                        "number.status_changed"
                       ]
                     },
                     "minItems": 1
@@ -4955,6 +5034,12 @@
                     "type": "string",
                     "format": "date-time",
                     "description": "ISO 8601 timestamp WITH a UTC offset (e.g. `2026-12-01T09:00:00+02:00`). When set, the campaign starts at that time instead of immediately. Must be at least 10 seconds in the future and within 365 days (same bounds as scheduled messages). Omit to launch now."
+                  },
+                  "from": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64,
+                    "description": "WhatsApp number to send the whole campaign from: its phone (e.g. \"+15550001234\") or its numberId. Must be one of this account's Numbers (404 NUMBER_NOT_FOUND otherwise). Every recipient is sent from that Number; while it is offline the sends wait for it and never go out from another Number. Works with `sendAt`. Omit for the default Number."
                   }
                 },
                 "required": [
@@ -5332,7 +5417,7 @@
           "Chats"
         ],
         "summary": "List chats",
-        "description": "List the chats (conversations) the connected WhatsApp engine sees, most-recent first. Offset-paginated via `limit` + `skip`, with an optional case-insensitive substring search on the chat name via `searchToken` and a `filter` to restrict to one chat kind. Requires `chats:read`.",
+        "description": "List the chats (conversations) the connected WhatsApp engine sees, most-recent first. Offset-paginated via `limit` + `skip`, with an optional case-insensitive substring search on the chat name via `searchToken` and a `filter` to restrict to one chat kind. Requires `chats:read`. When no WhatsApp engine is online the server-side chats cache is served instead (`source: \"cache\"`); with no cache either, the call fails with 503 `no_engine_connected`.",
         "security": [
           {
             "BearerAuth": [
@@ -5546,6 +5631,10 @@
                             "type": "boolean",
                             "description": "True when the chat is archived. Excluded from list responses unless `includeArchive=true`."
                           },
+                          "muted": {
+                            "type": "boolean",
+                            "description": "True when the chat is muted in the chat list. Present only when the engine reports it."
+                          },
                           "lastMessageAt": {
                             "type": "string",
                             "format": "date-time",
@@ -5688,6 +5777,36 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "WhatsApp not connected: open WhatsApp Web with the extension, or connect a Gateway (no engine online and no chats cache). Retry-After: 30.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "no_engine_connected"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "WhatsApp not connected: open WhatsApp Web with the extension, or connect a Gateway"
+                    },
+                    "request_id": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message"
+                  ]
+                }
+              }
+            }
           }
         },
         "operationId": "chats.list"
@@ -5749,6 +5868,10 @@
                         "archived": {
                           "type": "boolean",
                           "description": "True when the chat is archived. Excluded from list responses unless `includeArchive=true`."
+                        },
+                        "muted": {
+                          "type": "boolean",
+                          "description": "True when the chat is muted in the chat list. Present only when the engine reports it."
                         },
                         "lastMessageAt": {
                           "type": "string",
@@ -7025,7 +7148,7 @@
                         "properties": {
                           "chatId": {
                             "type": "string",
-                            "description": "Newsletter JID, e.g. 120363201733549020@newsletter."
+                            "description": "Newsletter JID, e.g. 120363000000000001@newsletter."
                           },
                           "name": {
                             "type": "string",
@@ -7234,7 +7357,7 @@
                       "properties": {
                         "newsletterId": {
                           "type": "string",
-                          "description": "Newsletter JID, e.g. 120363201733549020@newsletter."
+                          "description": "Newsletter JID, e.g. 120363000000000001@newsletter."
                         },
                         "name": {
                           "type": "string",
@@ -7390,7 +7513,7 @@
                       "properties": {
                         "newsletterId": {
                           "type": "string",
-                          "description": "Newsletter JID, e.g. 120363201733549020@newsletter."
+                          "description": "Newsletter JID, e.g. 120363000000000001@newsletter."
                         },
                         "name": {
                           "type": "string",
@@ -7862,6 +7985,548 @@
           }
         },
         "operationId": "engines.list"
+      }
+    },
+    "/v1/numbers": {
+      "get": {
+        "tags": [
+          "Numbers"
+        ],
+        "summary": "List Numbers",
+        "security": [
+          {
+            "BearerAuth": [
+              "engines:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ],
+                      "description": "Always `true` on success responses."
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "description": "The Number id."
+                          },
+                          "phone_number": {
+                            "type": "string",
+                            "description": "E.164, once known."
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "starting",
+                              "qr",
+                              "pairing_code",
+                              "link_failed",
+                              "syncing",
+                              "connected",
+                              "reconnecting",
+                              "offline",
+                              "removed",
+                              "disconnected",
+                              "plan_required"
+                            ],
+                            "description": "Where the Number is: linking (starting, qr, pairing_code, link_failed), up (syncing, connected, reconnecting), or down (offline, removed, disconnected, plan_required)."
+                          },
+                          "link_method": {
+                            "type": "string",
+                            "enum": [
+                              "qr",
+                              "pairing_code"
+                            ]
+                          },
+                          "qr": {
+                            "type": "string",
+                            "description": "QR payload to render while status is qr; it rotates, so poll."
+                          },
+                          "pairing_code": {
+                            "type": "string",
+                            "description": "Code to type in WhatsApp > Linked devices while status is pairing_code."
+                          },
+                          "link_error": {
+                            "type": "string",
+                            "description": "Why the link failed, while status is link_failed."
+                          },
+                          "connected_at": {
+                            "type": "string"
+                          },
+                          "first_connected_at": {
+                            "type": "string"
+                          },
+                          "created_at": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "status",
+                          "link_method"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request — invalid params or body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "API key lacks the required scope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed — see `error.details` for per-field issues.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded — back off and retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "numbers.list"
+      },
+      "post": {
+        "tags": [
+          "Numbers"
+        ],
+        "summary": "Add a Number",
+        "security": [
+          {
+            "BearerAuth": [
+              "engines:write"
+            ]
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "link_method": {
+                    "type": "string",
+                    "enum": [
+                      "qr",
+                      "pairing_code"
+                    ]
+                  },
+                  "phone_number": {
+                    "type": "string",
+                    "pattern": "^\\+[1-9][0-9]{7,14}$"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ],
+                      "description": "Always `true` on success responses."
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "description": "The Number id."
+                        },
+                        "phone_number": {
+                          "type": "string",
+                          "description": "E.164, once known."
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "starting",
+                            "qr",
+                            "pairing_code",
+                            "link_failed",
+                            "syncing",
+                            "connected",
+                            "reconnecting",
+                            "offline",
+                            "removed",
+                            "disconnected",
+                            "plan_required"
+                          ],
+                          "description": "Where the Number is: linking (starting, qr, pairing_code, link_failed), up (syncing, connected, reconnecting), or down (offline, removed, disconnected, plan_required)."
+                        },
+                        "link_method": {
+                          "type": "string",
+                          "enum": [
+                            "qr",
+                            "pairing_code"
+                          ]
+                        },
+                        "qr": {
+                          "type": "string",
+                          "description": "QR payload to render while status is qr; it rotates, so poll."
+                        },
+                        "pairing_code": {
+                          "type": "string",
+                          "description": "Code to type in WhatsApp > Linked devices while status is pairing_code."
+                        },
+                        "link_error": {
+                          "type": "string",
+                          "description": "Why the link failed, while status is link_failed."
+                        },
+                        "connected_at": {
+                          "type": "string"
+                        },
+                        "first_connected_at": {
+                          "type": "string"
+                        },
+                        "created_at": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "status",
+                        "link_method"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request — invalid params or body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "API key lacks the required scope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed — see `error.details` for per-field issues.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded — back off and retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "numbers.create"
+      }
+    },
+    "/v1/numbers/{id}": {
+      "get": {
+        "tags": [
+          "Numbers"
+        ],
+        "summary": "Get a Number",
+        "security": [
+          {
+            "BearerAuth": [
+              "engines:read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ],
+                      "description": "Always `true` on success responses."
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "description": "The Number id."
+                        },
+                        "phone_number": {
+                          "type": "string",
+                          "description": "E.164, once known."
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "starting",
+                            "qr",
+                            "pairing_code",
+                            "link_failed",
+                            "syncing",
+                            "connected",
+                            "reconnecting",
+                            "offline",
+                            "removed",
+                            "disconnected",
+                            "plan_required"
+                          ],
+                          "description": "Where the Number is: linking (starting, qr, pairing_code, link_failed), up (syncing, connected, reconnecting), or down (offline, removed, disconnected, plan_required)."
+                        },
+                        "link_method": {
+                          "type": "string",
+                          "enum": [
+                            "qr",
+                            "pairing_code"
+                          ]
+                        },
+                        "qr": {
+                          "type": "string",
+                          "description": "QR payload to render while status is qr; it rotates, so poll."
+                        },
+                        "pairing_code": {
+                          "type": "string",
+                          "description": "Code to type in WhatsApp > Linked devices while status is pairing_code."
+                        },
+                        "link_error": {
+                          "type": "string",
+                          "description": "Why the link failed, while status is link_failed."
+                        },
+                        "connected_at": {
+                          "type": "string"
+                        },
+                        "first_connected_at": {
+                          "type": "string"
+                        },
+                        "created_at": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "status",
+                        "link_method"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request — invalid params or body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "API key lacks the required scope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed — see `error.details` for per-field issues.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded — back off and retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "operationId": "numbers.get"
       }
     },
     "/v1/uploads": {
@@ -8570,6 +9235,189 @@
         "operationId": "audiences.contacts.delete"
       }
     },
+    "/v1/webhooks/{id}/test": {
+      "post": {
+        "tags": [
+          "Webhooks"
+        ],
+        "summary": "Test webhook",
+        "description": "Send one signed sample event to the webhook url and report status, latency and a fix hint. Bypasses the delivery queue and never counts toward auto-disable. The response body of your endpoint is not returned. Limited to 1 test per 5s per webhook and 20 per hour. Requires `webhooks:write`.",
+        "security": [
+          {
+            "BearerAuth": [
+              "webhooks:write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "event": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "additionalProperties": false
+              },
+              "examples": {
+                "default_event": {
+                  "summary": "Use the first subscribed event",
+                  "value": {}
+                },
+                "named_event": {
+                  "summary": "Pick a subscribed event",
+                  "value": {
+                    "event": "new_message_received_webhook"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "test result (ok:false with a hint when the endpoint failed)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ],
+                      "description": "Always `true` on success responses."
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "ok": {
+                          "type": "boolean"
+                        },
+                        "status": {
+                          "type": "integer"
+                        },
+                        "latency_ms": {
+                          "type": "number"
+                        },
+                        "event": {
+                          "type": "string"
+                        },
+                        "content_type": {
+                          "type": "string"
+                        },
+                        "hint": {
+                          "type": "string"
+                        },
+                        "error_code": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "ok",
+                        "latency_ms",
+                        "event"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request — invalid params or body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "API key lacks the required scope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed — see `error.details` for per-field issues.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded — back off and retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "webhooks.test"
+      }
+    },
     "/v1/campaigns/{id}/pause": {
       "post": {
         "tags": [
@@ -9231,6 +10079,17 @@
             "description": "Target the engine on one of this account's WhatsApp numbers (the Number id). 404 NUMBER_NOT_FOUND if the number is not this account's; 409 ENGINE_NOT_ONLINE if that number has no engine online. Yields to `engineId` when both are given."
           },
           {
+            "name": "phone",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 32
+            },
+            "description": "Target one of this account's WhatsApp numbers by its E.164 phone (digits, optional leading +). 404 NUMBER_NOT_FOUND if it is not this account's. Yields to `numberId` when both are given and name the same Number; 400 CONFLICTING_TARGET if they differ."
+          },
+          {
             "name": "order",
             "in": "query",
             "required": false,
@@ -9482,6 +10341,12 @@
                           "senderName": {
                             "type": "string"
                           },
+                          "mentionedJids": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
                           "timestamp": {
                             "type": "string",
                             "format": "date-time"
@@ -9584,6 +10449,69 @@
                             ],
                             "additionalProperties": false,
                             "description": "Calls (`type: call_log`) only: {direction: in|out, media: voice|video, outcome: answered|missed|rejected|unknown, durationSec (answered calls), isGroup}."
+                          },
+                          "contacts": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "type": "string"
+                                },
+                                "phones": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                },
+                                "waId": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "name",
+                                "phones"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "description": "Contact cards (`type: vcard` / `multi_vcard`) only, one entry per card: {name, phones (every number as written on the card), waId (the WhatsApp number, digits; omitted when the card has none)}."
+                          },
+                          "location": {
+                            "type": "object",
+                            "properties": {
+                              "latitude": {
+                                "type": "number"
+                              },
+                              "longitude": {
+                                "type": "number"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "address": {
+                                "type": "string"
+                              },
+                              "url": {
+                                "type": "string"
+                              },
+                              "isLive": {
+                                "type": "boolean"
+                              },
+                              "accuracyMeters": {
+                                "type": "number",
+                                "minimum": 0
+                              },
+                              "caption": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "latitude",
+                              "longitude",
+                              "isLive"
+                            ],
+                            "additionalProperties": false,
+                            "description": "Location pins (`type: location` / `live_location`) only: {latitude, longitude (degrees), name?, address?, url? (the venue label), isLive, accuracyMeters? and caption? (live shares)}. Omitted when the pin carries no coordinates."
                           },
                           "interactive": {
                             "type": "object",
@@ -9829,6 +10757,14 @@
                         "oldestScannedIso": {
                           "type": "string",
                           "description": "ISO 8601 timestamp of the oldest message the scan evaluated."
+                        },
+                        "canLoadFromPhone": {
+                          "type": "boolean",
+                          "description": "True when older history of this chat can be pulled from the phone with load_more_history."
+                        },
+                        "notLoaded": {
+                          "type": "boolean",
+                          "description": "True when the page is empty, unfiltered and the local store holds no messages for this chat yet: the chat is NOT known to be empty. Call load_more_history before concluding there are no messages."
                         }
                       },
                       "additionalProperties": false,
@@ -10159,7 +11095,7 @@
                       "properties": {
                         "id": {
                           "type": "string",
-                          "description": "Primary handle for the message. Scheduled sends: the queue id (accepted by GET/cancel /v1/scheduled-messages/{id}). Direct sends: the serialized WhatsApp message key (== waMessageKey._serialized), accepted by GET /v1/messages/{id}."
+                          "description": "Primary handle for the message. Scheduled sends: the queue id (accepted by GET/cancel /v1/scheduled-messages/{id}). Direct sends: the serialized WhatsApp message key (== waMessageKey._serialized), accepted by GET /v1/messages/{id}. A direct send answered 202 (not yet confirmed): its message id, accepted by GET /v1/scheduled-messages/{id} (`statusUrl`)."
                         },
                         "waMessageKey": {
                           "type": "object",
@@ -10241,6 +11177,7 @@
                             "before-wa-send",
                             "bt-sent",
                             "sending",
+                            "retrying",
                             "sent",
                             "sent_pending_ack",
                             "confirmed",
@@ -10377,6 +11314,10 @@
                           ],
                           "additionalProperties": false
                         },
+                        "statusUrl": {
+                          "type": "string",
+                          "description": "Set only on a 202 Accepted send that WhatsApp had not confirmed yet: GET this path for the message's status (pending until WhatsApp confirms it, then confirmed with its waMessageKey). Do not resend while it is pending."
+                        },
                         "warning": {
                           "type": "object",
                           "properties": {
@@ -10397,6 +11338,326 @@
                             "message"
                           ],
                           "additionalProperties": false
+                        },
+                        "communityRedirect": {
+                          "type": "object",
+                          "properties": {
+                            "from": {
+                              "type": "string",
+                              "description": "The Community's main group the request named."
+                            },
+                            "to": {
+                              "type": "string",
+                              "description": "The Community's Announcements group the message goes to (also `to`)."
+                            }
+                          },
+                          "required": [
+                            "from",
+                            "to"
+                          ],
+                          "additionalProperties": false,
+                          "description": "Set when a Community's main group was replaced by its Announcements group."
+                        }
+                      },
+                      "required": [
+                        "to",
+                        "type",
+                        "status",
+                        "createdAt"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "An immediate send that WhatsApp has not confirmed within ~50 s (a slow engine or a large file). The message was handed to WhatsApp and may still go out: `status` is `pending`, `id` is the message's id and `statusUrl` (`/v1/scheduled-messages/{id}`) returns its status: `pending` until WhatsApp confirms it, then `confirmed` with its `waMessageKey`. **Do not resend while it is pending** — a resend of the same request within 15 minutes is answered 409 while the first is in flight, then checked against WhatsApp and re-sent only if WhatsApp has no record of it. `id`/`statusUrl` are absent only when the send carried its own `secret` and no `Idempotency-Key`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ],
+                      "description": "Always `true` on success responses."
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "description": "Primary handle for the message. Scheduled sends: the queue id (accepted by GET/cancel /v1/scheduled-messages/{id}). Direct sends: the serialized WhatsApp message key (== waMessageKey._serialized), accepted by GET /v1/messages/{id}. A direct send answered 202 (not yet confirmed): its message id, accepted by GET /v1/scheduled-messages/{id} (`statusUrl`)."
+                        },
+                        "waMessageKey": {
+                          "type": "object",
+                          "properties": {
+                            "fromMe": {
+                              "type": "boolean"
+                            },
+                            "remote": {
+                              "type": "string"
+                            },
+                            "id": {
+                              "type": "string"
+                            },
+                            "_serialized": {
+                              "type": "string"
+                            },
+                            "participant": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "fromMe"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "to": {
+                          "type": "string",
+                          "description": "The recipient. For a send made through this API it is the caller's own raw `to`, echoed back; for a message created in the Blueticks UI it is the WhatsApp JID (e.g. 9725XXXXXXXX@c.us). Empty only when the message carries no recipient at all."
+                        },
+                        "recipientName": {
+                          "type": "string",
+                          "description": "The recipient's display name, or null when the message carries no name."
+                        },
+                        "type": {
+                          "type": "string",
+                          "enum": [
+                            "text",
+                            "media",
+                            "poll"
+                          ],
+                          "description": "Message kind that was sent."
+                        },
+                        "text": {
+                          "type": "string"
+                        },
+                        "mediaUrl": {
+                          "type": "string"
+                        },
+                        "mediaKind": {
+                          "type": "string",
+                          "enum": [
+                            "image",
+                            "video",
+                            "audio",
+                            "document",
+                            "sticker",
+                            "voice",
+                            "gif"
+                          ]
+                        },
+                        "pollQuestion": {
+                          "type": "string"
+                        },
+                        "pollOptions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "Poll option labels in order (type=poll). Null for non-poll messages."
+                        },
+                        "pollAllowMultiple": {
+                          "type": "boolean",
+                          "description": "Whether the poll accepts multiple selections (type=poll). Null for non-poll messages."
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "pending",
+                            "before-wa-send",
+                            "bt-sent",
+                            "sending",
+                            "retrying",
+                            "sent",
+                            "sent_pending_ack",
+                            "confirmed",
+                            "delivered",
+                            "received",
+                            "read",
+                            "played",
+                            "cancelled",
+                            "error",
+                            "failed",
+                            "expired"
+                          ]
+                        },
+                        "sendAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "recurrence": {
+                          "type": "object",
+                          "properties": {
+                            "frequency": {
+                              "type": "string",
+                              "enum": [
+                                "daily",
+                                "weekly",
+                                "monthly",
+                                "yearly"
+                              ]
+                            },
+                            "interval": {
+                              "type": "integer"
+                            },
+                            "byWeekday": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "MO",
+                                  "TU",
+                                  "WE",
+                                  "TH",
+                                  "FR",
+                                  "SA",
+                                  "SU"
+                                ]
+                              }
+                            },
+                            "endsAfter": {
+                              "type": "integer"
+                            },
+                            "endsOn": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "timezone": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "frequency",
+                            "interval"
+                          ],
+                          "additionalProperties": false,
+                          "description": "The repeat rule of a recurring scheduled message. Absent for one-time messages."
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "confirmedAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "receivedAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "readAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "playedAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "failedAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "failureReason": {
+                          "type": "string"
+                        },
+                        "secret": {
+                          "type": "string",
+                          "description": "Opaque correlation token carried on the message. Echoes the `secret` you sent (or the engine-encoded internal id when you omitted it), and is carried into WhatsApp's `messageSecret`. Null until a queued/scheduled send dispatches."
+                        },
+                        "linkPreview": {
+                          "type": "object",
+                          "properties": {
+                            "title": {
+                              "type": "string"
+                            },
+                            "description": {
+                              "type": "string"
+                            },
+                            "canonicalUrl": {
+                              "type": "string"
+                            },
+                            "thumbnail": {
+                              "type": "string"
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        "waLabels": {
+                          "type": "object",
+                          "properties": {
+                            "requested": {
+                              "type": "integer",
+                              "description": "Number of label ids requested."
+                            },
+                            "applied": {
+                              "type": "boolean",
+                              "description": "Whether WhatsApp accepted the label change."
+                            },
+                            "error": {
+                              "type": "string",
+                              "description": "Reason the labels were not applied (e.g. `wa_business_required`), else null."
+                            }
+                          },
+                          "required": [
+                            "requested",
+                            "applied"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "statusUrl": {
+                          "type": "string",
+                          "description": "Set only on a 202 Accepted send that WhatsApp had not confirmed yet: GET this path for the message's status (pending until WhatsApp confirms it, then confirmed with its waMessageKey). Do not resend while it is pending."
+                        },
+                        "warning": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "no_engine_connected"
+                              ],
+                              "description": "Machine-readable warning code. `no_engine_connected`: the account had no connected WhatsApp engine when the message was scheduled."
+                            },
+                            "message": {
+                              "type": "string",
+                              "description": "Human-readable explanation of the warning."
+                            }
+                          },
+                          "required": [
+                            "code",
+                            "message"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "communityRedirect": {
+                          "type": "object",
+                          "properties": {
+                            "from": {
+                              "type": "string",
+                              "description": "The Community's main group the request named."
+                            },
+                            "to": {
+                              "type": "string",
+                              "description": "The Community's Announcements group the message goes to (also `to`)."
+                            }
+                          },
+                          "required": [
+                            "from",
+                            "to"
+                          ],
+                          "additionalProperties": false,
+                          "description": "Set when a Community's main group was replaced by its Announcements group."
                         }
                       },
                       "required": [
@@ -10668,6 +11929,10 @@
                     "type": "string",
                     "format": "date-time"
                   },
+                  "cancelIfReplied": {
+                    "type": "boolean",
+                    "description": "Cancel this scheduled message if the recipient replies before it is sent. Requires sendAt; not combined with recurrence."
+                  },
                   "recurrence": {
                     "type": "object",
                     "properties": {
@@ -10727,6 +11992,10 @@
                       "frequency"
                     ],
                     "additionalProperties": false
+                  },
+                  "cancelIfReplied": {
+                    "type": "boolean",
+                    "description": "Cancel this scheduled message if the recipient replies before it is sent. Requires sendAt; not combined with recurrence."
                   },
                   "recipientName": {
                     "type": "string",
@@ -10832,7 +12101,7 @@
                       "properties": {
                         "id": {
                           "type": "string",
-                          "description": "Primary handle for the message. Scheduled sends: the queue id (accepted by GET/cancel /v1/scheduled-messages/{id}). Direct sends: the serialized WhatsApp message key (== waMessageKey._serialized), accepted by GET /v1/messages/{id}."
+                          "description": "Primary handle for the message. Scheduled sends: the queue id (accepted by GET/cancel /v1/scheduled-messages/{id}). Direct sends: the serialized WhatsApp message key (== waMessageKey._serialized), accepted by GET /v1/messages/{id}. A direct send answered 202 (not yet confirmed): its message id, accepted by GET /v1/scheduled-messages/{id} (`statusUrl`)."
                         },
                         "waMessageKey": {
                           "type": "object",
@@ -10914,6 +12183,7 @@
                             "before-wa-send",
                             "bt-sent",
                             "sending",
+                            "retrying",
                             "sent",
                             "sent_pending_ack",
                             "confirmed",
@@ -11050,6 +12320,10 @@
                           ],
                           "additionalProperties": false
                         },
+                        "statusUrl": {
+                          "type": "string",
+                          "description": "Set only on a 202 Accepted send that WhatsApp had not confirmed yet: GET this path for the message's status (pending until WhatsApp confirms it, then confirmed with its waMessageKey). Do not resend while it is pending."
+                        },
                         "warning": {
                           "type": "object",
                           "properties": {
@@ -11070,6 +12344,25 @@
                             "message"
                           ],
                           "additionalProperties": false
+                        },
+                        "communityRedirect": {
+                          "type": "object",
+                          "properties": {
+                            "from": {
+                              "type": "string",
+                              "description": "The Community's main group the request named."
+                            },
+                            "to": {
+                              "type": "string",
+                              "description": "The Community's Announcements group the message goes to (also `to`)."
+                            }
+                          },
+                          "required": [
+                            "from",
+                            "to"
+                          ],
+                          "additionalProperties": false,
+                          "description": "Set when a Community's main group was replaced by its Announcements group."
                         }
                       },
                       "required": [
@@ -11109,7 +12402,7 @@
                       "properties": {
                         "id": {
                           "type": "string",
-                          "description": "Primary handle for the message. Scheduled sends: the queue id (accepted by GET/cancel /v1/scheduled-messages/{id}). Direct sends: the serialized WhatsApp message key (== waMessageKey._serialized), accepted by GET /v1/messages/{id}."
+                          "description": "Primary handle for the message. Scheduled sends: the queue id (accepted by GET/cancel /v1/scheduled-messages/{id}). Direct sends: the serialized WhatsApp message key (== waMessageKey._serialized), accepted by GET /v1/messages/{id}. A direct send answered 202 (not yet confirmed): its message id, accepted by GET /v1/scheduled-messages/{id} (`statusUrl`)."
                         },
                         "waMessageKey": {
                           "type": "object",
@@ -11191,6 +12484,7 @@
                             "before-wa-send",
                             "bt-sent",
                             "sending",
+                            "retrying",
                             "sent",
                             "sent_pending_ack",
                             "confirmed",
@@ -11327,6 +12621,10 @@
                           ],
                           "additionalProperties": false
                         },
+                        "statusUrl": {
+                          "type": "string",
+                          "description": "Set only on a 202 Accepted send that WhatsApp had not confirmed yet: GET this path for the message's status (pending until WhatsApp confirms it, then confirmed with its waMessageKey). Do not resend while it is pending."
+                        },
                         "warning": {
                           "type": "object",
                           "properties": {
@@ -11347,6 +12645,326 @@
                             "message"
                           ],
                           "additionalProperties": false
+                        },
+                        "communityRedirect": {
+                          "type": "object",
+                          "properties": {
+                            "from": {
+                              "type": "string",
+                              "description": "The Community's main group the request named."
+                            },
+                            "to": {
+                              "type": "string",
+                              "description": "The Community's Announcements group the message goes to (also `to`)."
+                            }
+                          },
+                          "required": [
+                            "from",
+                            "to"
+                          ],
+                          "additionalProperties": false,
+                          "description": "Set when a Community's main group was replaced by its Announcements group."
+                        }
+                      },
+                      "required": [
+                        "to",
+                        "type",
+                        "status",
+                        "createdAt"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "An immediate send that WhatsApp has not confirmed within ~50 s (a slow engine or a large file). The message was handed to WhatsApp and may still go out: `status` is `pending`, `id` is the message's id and `statusUrl` (`/v1/scheduled-messages/{id}`) returns its status: `pending` until WhatsApp confirms it, then `confirmed` with its `waMessageKey`. **Do not resend while it is pending** — a resend of the same request within 15 minutes is answered 409 while the first is in flight, then checked against WhatsApp and re-sent only if WhatsApp has no record of it. `id`/`statusUrl` are absent only when the send carried its own `secret` and no `Idempotency-Key`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ],
+                      "description": "Always `true` on success responses."
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "description": "Primary handle for the message. Scheduled sends: the queue id (accepted by GET/cancel /v1/scheduled-messages/{id}). Direct sends: the serialized WhatsApp message key (== waMessageKey._serialized), accepted by GET /v1/messages/{id}. A direct send answered 202 (not yet confirmed): its message id, accepted by GET /v1/scheduled-messages/{id} (`statusUrl`)."
+                        },
+                        "waMessageKey": {
+                          "type": "object",
+                          "properties": {
+                            "fromMe": {
+                              "type": "boolean"
+                            },
+                            "remote": {
+                              "type": "string"
+                            },
+                            "id": {
+                              "type": "string"
+                            },
+                            "_serialized": {
+                              "type": "string"
+                            },
+                            "participant": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "fromMe"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "to": {
+                          "type": "string",
+                          "description": "The recipient. For a send made through this API it is the caller's own raw `to`, echoed back; for a message created in the Blueticks UI it is the WhatsApp JID (e.g. 9725XXXXXXXX@c.us). Empty only when the message carries no recipient at all."
+                        },
+                        "recipientName": {
+                          "type": "string",
+                          "description": "The recipient's display name, or null when the message carries no name."
+                        },
+                        "type": {
+                          "type": "string",
+                          "enum": [
+                            "text",
+                            "media",
+                            "poll"
+                          ],
+                          "description": "Message kind that was sent."
+                        },
+                        "text": {
+                          "type": "string"
+                        },
+                        "mediaUrl": {
+                          "type": "string"
+                        },
+                        "mediaKind": {
+                          "type": "string",
+                          "enum": [
+                            "image",
+                            "video",
+                            "audio",
+                            "document",
+                            "sticker",
+                            "voice",
+                            "gif"
+                          ]
+                        },
+                        "pollQuestion": {
+                          "type": "string"
+                        },
+                        "pollOptions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "Poll option labels in order (type=poll). Null for non-poll messages."
+                        },
+                        "pollAllowMultiple": {
+                          "type": "boolean",
+                          "description": "Whether the poll accepts multiple selections (type=poll). Null for non-poll messages."
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "pending",
+                            "before-wa-send",
+                            "bt-sent",
+                            "sending",
+                            "retrying",
+                            "sent",
+                            "sent_pending_ack",
+                            "confirmed",
+                            "delivered",
+                            "received",
+                            "read",
+                            "played",
+                            "cancelled",
+                            "error",
+                            "failed",
+                            "expired"
+                          ]
+                        },
+                        "sendAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "recurrence": {
+                          "type": "object",
+                          "properties": {
+                            "frequency": {
+                              "type": "string",
+                              "enum": [
+                                "daily",
+                                "weekly",
+                                "monthly",
+                                "yearly"
+                              ]
+                            },
+                            "interval": {
+                              "type": "integer"
+                            },
+                            "byWeekday": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "MO",
+                                  "TU",
+                                  "WE",
+                                  "TH",
+                                  "FR",
+                                  "SA",
+                                  "SU"
+                                ]
+                              }
+                            },
+                            "endsAfter": {
+                              "type": "integer"
+                            },
+                            "endsOn": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "timezone": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "frequency",
+                            "interval"
+                          ],
+                          "additionalProperties": false,
+                          "description": "The repeat rule of a recurring scheduled message. Absent for one-time messages."
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "confirmedAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "receivedAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "readAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "playedAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "failedAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "failureReason": {
+                          "type": "string"
+                        },
+                        "secret": {
+                          "type": "string",
+                          "description": "Opaque correlation token carried on the message. Echoes the `secret` you sent (or the engine-encoded internal id when you omitted it), and is carried into WhatsApp's `messageSecret`. Null until a queued/scheduled send dispatches."
+                        },
+                        "linkPreview": {
+                          "type": "object",
+                          "properties": {
+                            "title": {
+                              "type": "string"
+                            },
+                            "description": {
+                              "type": "string"
+                            },
+                            "canonicalUrl": {
+                              "type": "string"
+                            },
+                            "thumbnail": {
+                              "type": "string"
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        "waLabels": {
+                          "type": "object",
+                          "properties": {
+                            "requested": {
+                              "type": "integer",
+                              "description": "Number of label ids requested."
+                            },
+                            "applied": {
+                              "type": "boolean",
+                              "description": "Whether WhatsApp accepted the label change."
+                            },
+                            "error": {
+                              "type": "string",
+                              "description": "Reason the labels were not applied (e.g. `wa_business_required`), else null."
+                            }
+                          },
+                          "required": [
+                            "requested",
+                            "applied"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "statusUrl": {
+                          "type": "string",
+                          "description": "Set only on a 202 Accepted send that WhatsApp had not confirmed yet: GET this path for the message's status (pending until WhatsApp confirms it, then confirmed with its waMessageKey). Do not resend while it is pending."
+                        },
+                        "warning": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string",
+                              "enum": [
+                                "no_engine_connected"
+                              ],
+                              "description": "Machine-readable warning code. `no_engine_connected`: the account had no connected WhatsApp engine when the message was scheduled."
+                            },
+                            "message": {
+                              "type": "string",
+                              "description": "Human-readable explanation of the warning."
+                            }
+                          },
+                          "required": [
+                            "code",
+                            "message"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "communityRedirect": {
+                          "type": "object",
+                          "properties": {
+                            "from": {
+                              "type": "string",
+                              "description": "The Community's main group the request named."
+                            },
+                            "to": {
+                              "type": "string",
+                              "description": "The Community's Announcements group the message goes to (also `to`)."
+                            }
+                          },
+                          "required": [
+                            "from",
+                            "to"
+                          ],
+                          "additionalProperties": false,
+                          "description": "Set when a Community's main group was replaced by its Announcements group."
                         }
                       },
                       "required": [
@@ -11485,7 +13103,7 @@
                       "properties": {
                         "id": {
                           "type": "string",
-                          "description": "Primary handle for the message. Scheduled sends: the queue id (accepted by GET/cancel /v1/scheduled-messages/{id}). Direct sends: the serialized WhatsApp message key (== waMessageKey._serialized), accepted by GET /v1/messages/{id}."
+                          "description": "Primary handle for the message. Scheduled sends: the queue id (accepted by GET/cancel /v1/scheduled-messages/{id}). Direct sends: the serialized WhatsApp message key (== waMessageKey._serialized), accepted by GET /v1/messages/{id}. A direct send answered 202 (not yet confirmed): its message id, accepted by GET /v1/scheduled-messages/{id} (`statusUrl`)."
                         },
                         "waMessageKey": {
                           "type": "object",
@@ -11567,6 +13185,7 @@
                             "before-wa-send",
                             "bt-sent",
                             "sending",
+                            "retrying",
                             "sent",
                             "sent_pending_ack",
                             "confirmed",
@@ -11703,6 +13322,10 @@
                           ],
                           "additionalProperties": false
                         },
+                        "statusUrl": {
+                          "type": "string",
+                          "description": "Set only on a 202 Accepted send that WhatsApp had not confirmed yet: GET this path for the message's status (pending until WhatsApp confirms it, then confirmed with its waMessageKey). Do not resend while it is pending."
+                        },
                         "warning": {
                           "type": "object",
                           "properties": {
@@ -11723,6 +13346,25 @@
                             "message"
                           ],
                           "additionalProperties": false
+                        },
+                        "communityRedirect": {
+                          "type": "object",
+                          "properties": {
+                            "from": {
+                              "type": "string",
+                              "description": "The Community's main group the request named."
+                            },
+                            "to": {
+                              "type": "string",
+                              "description": "The Community's Announcements group the message goes to (also `to`)."
+                            }
+                          },
+                          "required": [
+                            "from",
+                            "to"
+                          ],
+                          "additionalProperties": false,
+                          "description": "Set when a Community's main group was replaced by its Announcements group."
                         }
                       },
                       "required": [
@@ -11836,7 +13478,7 @@
             "name": "waMessageKey",
             "in": "path",
             "required": true,
-            "description": "The complete WhatsApp message key (`<fromMe>_<chatJid>_<id>[_<participant>]`), e.g. `false_120363426216988013@g.us_3EB0659D13650092D677AD_188450464616609@lid`.",
+            "description": "The complete WhatsApp message key (`<fromMe>_<chatJid>_<id>[_<participant>]`), e.g. `false_120363000000000000@g.us_3EB0000000000000000000_100000000000000@lid`.",
             "schema": {
               "type": "string"
             }
@@ -11904,6 +13546,12 @@
                         },
                         "senderName": {
                           "type": "string"
+                        },
+                        "mentionedJids": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
                         },
                         "timestamp": {
                           "type": "string",
@@ -12007,6 +13655,69 @@
                           ],
                           "additionalProperties": false,
                           "description": "Calls (`type: call_log`) only: {direction: in|out, media: voice|video, outcome: answered|missed|rejected|unknown, durationSec (answered calls), isGroup}."
+                        },
+                        "contacts": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "phones": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "waId": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "phones"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "description": "Contact cards (`type: vcard` / `multi_vcard`) only, one entry per card: {name, phones (every number as written on the card), waId (the WhatsApp number, digits; omitted when the card has none)}."
+                        },
+                        "location": {
+                          "type": "object",
+                          "properties": {
+                            "latitude": {
+                              "type": "number"
+                            },
+                            "longitude": {
+                              "type": "number"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "address": {
+                              "type": "string"
+                            },
+                            "url": {
+                              "type": "string"
+                            },
+                            "isLive": {
+                              "type": "boolean"
+                            },
+                            "accuracyMeters": {
+                              "type": "number",
+                              "minimum": 0
+                            },
+                            "caption": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "latitude",
+                            "longitude",
+                            "isLive"
+                          ],
+                          "additionalProperties": false,
+                          "description": "Location pins (`type: location` / `live_location`) only: {latitude, longitude (degrees), name?, address?, url? (the venue label), isLive, accuracyMeters? and caption? (live shares)}. Omitted when the pin carries no coordinates."
                         },
                         "interactive": {
                           "type": "object",
@@ -12273,7 +13984,7 @@
           "Groups"
         ],
         "summary": "Add member to group",
-        "description": "Add a participant to the group by chatId (JID) or phone number in international format (e.g. +14155551234). Requires `groups:write`.",
+        "description": "Add participants to the group by chatId (JID) or phone number in international format (e.g. +14155551234). The response lists what WhatsApp answered for each one: someone whose privacy settings allow only invites is sent an invite instead (status `invited`). Requires `groups:write`.",
         "security": [
           {
             "BearerAuth": [
@@ -12319,7 +14030,7 @@
         },
         "responses": {
           "200": {
-            "description": "updated group",
+            "description": "per-participant outcome",
             "content": {
               "application/json": {
                 "schema": {
@@ -12335,35 +14046,11 @@
                     "data": {
                       "type": "object",
                       "properties": {
-                        "id": {
-                          "type": "string"
-                        },
-                        "name": {
-                          "type": "string"
-                        },
-                        "description": {
-                          "type": "string"
-                        },
-                        "owner": {
-                          "type": "string"
-                        },
-                        "createdAt": {
-                          "type": "string",
-                          "format": "date-time"
-                        },
-                        "lastMessageAt": {
-                          "type": "string",
-                          "format": "date-time"
-                        },
-                        "participantCount": {
-                          "type": "integer",
-                          "minimum": 0
-                        },
-                        "announce": {
-                          "type": "boolean"
-                        },
-                        "restrict": {
-                          "type": "boolean"
+                        "ok": {
+                          "type": "boolean",
+                          "enum": [
+                            true
+                          ]
                         },
                         "participants": {
                           "type": "array",
@@ -12373,27 +14060,30 @@
                               "chatId": {
                                 "type": "string"
                               },
-                              "isAdmin": {
-                                "type": "boolean"
-                              },
-                              "isSuperAdmin": {
-                                "type": "boolean"
-                              },
-                              "name": {
-                                "type": "string"
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "added",
+                                  "already",
+                                  "invited",
+                                  "not_found",
+                                  "refused"
+                                ],
+                                "description": "added; already a member; invited (their privacy allows only an invite, which was sent); not_found (not on WhatsApp); refused."
                               }
                             },
                             "required": [
                               "chatId",
-                              "isAdmin",
-                              "isSuperAdmin"
+                              "status"
                             ],
                             "additionalProperties": false
-                          }
+                          },
+                          "description": "What WhatsApp answered for each participant. A 200 does not mean everyone was added."
                         }
                       },
                       "required": [
-                        "id"
+                        "ok",
+                        "participants"
                       ],
                       "additionalProperties": false
                     }
@@ -15733,6 +17423,10 @@
                                 "type": "boolean",
                                 "description": "True when the chat is archived. Excluded from list responses unless `includeArchive=true`."
                               },
+                              "muted": {
+                                "type": "boolean",
+                                "description": "True when the chat is muted in the chat list. Present only when the engine reports it."
+                              },
                               "lastMessageAt": {
                                 "type": "string",
                                 "format": "date-time",
@@ -15795,6 +17489,12 @@
                                     },
                                     "senderName": {
                                       "type": "string"
+                                    },
+                                    "mentionedJids": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string"
+                                      }
                                     },
                                     "timestamp": {
                                       "type": "string",
@@ -15898,6 +17598,69 @@
                                       ],
                                       "additionalProperties": false,
                                       "description": "Calls (`type: call_log`) only: {direction: in|out, media: voice|video, outcome: answered|missed|rejected|unknown, durationSec (answered calls), isGroup}."
+                                    },
+                                    "contacts": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "name": {
+                                            "type": "string"
+                                          },
+                                          "phones": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string"
+                                            }
+                                          },
+                                          "waId": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "name",
+                                          "phones"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      "description": "Contact cards (`type: vcard` / `multi_vcard`) only, one entry per card: {name, phones (every number as written on the card), waId (the WhatsApp number, digits; omitted when the card has none)}."
+                                    },
+                                    "location": {
+                                      "type": "object",
+                                      "properties": {
+                                        "latitude": {
+                                          "type": "number"
+                                        },
+                                        "longitude": {
+                                          "type": "number"
+                                        },
+                                        "name": {
+                                          "type": "string"
+                                        },
+                                        "address": {
+                                          "type": "string"
+                                        },
+                                        "url": {
+                                          "type": "string"
+                                        },
+                                        "isLive": {
+                                          "type": "boolean"
+                                        },
+                                        "accuracyMeters": {
+                                          "type": "number",
+                                          "minimum": 0
+                                        },
+                                        "caption": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "latitude",
+                                        "longitude",
+                                        "isLive"
+                                      ],
+                                      "additionalProperties": false,
+                                      "description": "Location pins (`type: location` / `live_location`) only: {latitude, longitude (degrees), name?, address?, url? (the venue label), isLive, accuracyMeters? and caption? (live shares)}. Omitted when the pin carries no coordinates."
                                     },
                                     "interactive": {
                                       "type": "object",
@@ -17333,7 +19096,7 @@
             "name": "waMessageKey",
             "in": "path",
             "required": true,
-            "description": "The complete WhatsApp message key (`<fromMe>_<chatJid>_<id>[_<participant>]`), e.g. `false_120363426216988013@g.us_3EB0659D13650092D677AD_188450464616609@lid`.",
+            "description": "The complete WhatsApp message key (`<fromMe>_<chatJid>_<id>[_<participant>]`), e.g. `false_120363000000000000@g.us_3EB0000000000000000000_100000000000000@lid`.",
             "schema": {
               "type": "string"
             }
@@ -17476,7 +19239,7 @@
             "name": "waMessageKey",
             "in": "path",
             "required": true,
-            "description": "The complete WhatsApp message key (`<fromMe>_<chatJid>_<id>[_<participant>]`), e.g. `false_120363426216988013@g.us_3EB0659D13650092D677AD_188450464616609@lid`.",
+            "description": "The complete WhatsApp message key (`<fromMe>_<chatJid>_<id>[_<participant>]`), e.g. `false_120363000000000000@g.us_3EB0000000000000000000_100000000000000@lid`.",
             "schema": {
               "type": "string"
             }
@@ -18004,7 +19767,7 @@
             "name": "waMessageKey",
             "in": "path",
             "required": true,
-            "description": "The complete WhatsApp message key (`<fromMe>_<chatJid>_<id>[_<participant>]`), e.g. `false_120363426216988013@g.us_3EB0659D13650092D677AD_188450464616609@lid`.",
+            "description": "The complete WhatsApp message key (`<fromMe>_<chatJid>_<id>[_<participant>]`), e.g. `false_120363000000000000@g.us_3EB0000000000000000000_100000000000000@lid`.",
             "schema": {
               "type": "string"
             }
@@ -18327,7 +20090,7 @@
             "name": "waMessageKey",
             "in": "path",
             "required": true,
-            "description": "The complete WhatsApp message key (`<fromMe>_<chatJid>_<id>[_<participant>]`), e.g. `false_120363426216988013@g.us_3EB0659D13650092D677AD_188450464616609@lid`.",
+            "description": "The complete WhatsApp message key (`<fromMe>_<chatJid>_<id>[_<participant>]`), e.g. `false_120363000000000000@g.us_3EB0000000000000000000_100000000000000@lid`.",
             "schema": {
               "type": "string"
             }
@@ -18493,7 +20256,7 @@
             "name": "waMessageKey",
             "in": "path",
             "required": true,
-            "description": "The complete WhatsApp message key (`<fromMe>_<chatJid>_<id>[_<participant>]`), e.g. `false_120363426216988013@g.us_3EB0659D13650092D677AD_188450464616609@lid`.",
+            "description": "The complete WhatsApp message key (`<fromMe>_<chatJid>_<id>[_<participant>]`), e.g. `false_120363000000000000@g.us_3EB0000000000000000000_100000000000000@lid`.",
             "schema": {
               "type": "string"
             }
@@ -18991,186 +20754,6 @@
           }
         },
         "operationId": "identity.get"
-      }
-    },
-    "/v1/webhooks/{id}/test": {
-      "post": {
-        "tags": [
-          "Webhooks"
-        ],
-        "summary": "Test webhook",
-        "description": "Send one signed sample event to the webhook url and report status, latency and a fix hint. Bypasses the delivery queue and never counts toward auto-disable. The response body of your endpoint is not returned. Limited to 1 test per 5s per webhook and 20 per hour. Requires `webhooks:write`.",
-        "security": [
-          {
-            "BearerAuth": [
-              "webhooks:write"
-            ]
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "event": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "additionalProperties": false
-              },
-              "examples": {
-                "default_event": {
-                  "summary": "Use the first subscribed event",
-                  "value": {}
-                },
-                "named_event": {
-                  "summary": "Pick a subscribed event",
-                  "value": {
-                    "event": "new_message_received_webhook"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "test result (ok:false with a hint when the endpoint failed)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ],
-                      "description": "Always `true` on success responses."
-                    },
-                    "data": {
-                      "type": "object",
-                      "properties": {
-                        "ok": {
-                          "type": "boolean"
-                        },
-                        "status": {
-                          "type": "integer"
-                        },
-                        "latency_ms": {
-                          "type": "number"
-                        },
-                        "event": {
-                          "type": "string"
-                        },
-                        "content_type": {
-                          "type": "string"
-                        },
-                        "hint": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "ok",
-                        "latency_ms",
-                        "event"
-                      ],
-                      "additionalProperties": false
-                    }
-                  },
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad request — invalid params or body.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing or invalid API key.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "API key lacks the required scope.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Resource not found.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation failed — see `error.details` for per-field issues.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Rate limit exceeded — back off and retry.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal server error.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        },
-        "operationId": "webhooks.test"
       }
     }
   },
@@ -20650,6 +22233,12 @@
             "type": "string",
             "format": "date-time",
             "description": "ISO 8601 timestamp WITH a UTC offset (e.g. `2026-12-01T09:00:00+02:00`). When set, the campaign starts at that time instead of immediately. Must be at least 10 seconds in the future and within 365 days (same bounds as scheduled messages). Omit to launch now."
+          },
+          "from": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "WhatsApp number to send the whole campaign from: its phone (e.g. \"+15550001234\") or its numberId. Must be one of this account's Numbers (404 NUMBER_NOT_FOUND otherwise). Every recipient is sent from that Number; while it is offline the sends wait for it and never go out from another Number. Works with `sendAt`. Omit for the default Number."
           }
         },
         "required": [
@@ -20750,6 +22339,10 @@
           "archived": {
             "type": "boolean",
             "description": "True when the chat is archived. Excluded from list responses unless `includeArchive=true`."
+          },
+          "muted": {
+            "type": "boolean",
+            "description": "True when the chat is muted in the chat list. Present only when the engine reports it."
           },
           "lastMessageAt": {
             "type": "string",
@@ -20955,6 +22548,10 @@
             "type": "boolean",
             "description": "True when the chat is archived. Excluded from list responses unless `includeArchive=true`."
           },
+          "muted": {
+            "type": "boolean",
+            "description": "True when the chat is muted in the chat list. Present only when the engine reports it."
+          },
           "lastMessageAt": {
             "type": "string",
             "nullable": true,
@@ -21021,6 +22618,12 @@
                 },
                 "senderName": {
                   "type": "string"
+                },
+                "mentionedJids": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
                 },
                 "timestamp": {
                   "type": "string",
@@ -21123,6 +22726,69 @@
                   ],
                   "additionalProperties": false,
                   "description": "Calls (`type: call_log`) only: {direction: in|out, media: voice|video, outcome: answered|missed|rejected|unknown, durationSec (answered calls), isGroup}."
+                },
+                "contacts": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "phones": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "waId": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "phones"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "description": "Contact cards (`type: vcard` / `multi_vcard`) only, one entry per card: {name, phones (every number as written on the card), waId (the WhatsApp number, digits; omitted when the card has none)}."
+                },
+                "location": {
+                  "type": "object",
+                  "properties": {
+                    "latitude": {
+                      "type": "number"
+                    },
+                    "longitude": {
+                      "type": "number"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "address": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string"
+                    },
+                    "isLive": {
+                      "type": "boolean"
+                    },
+                    "accuracyMeters": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "caption": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "latitude",
+                    "longitude",
+                    "isLive"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Location pins (`type: location` / `live_location`) only: {latitude, longitude (degrees), name?, address?, url? (the venue label), isLive, accuracyMeters? and caption? (live shares)}. Omitted when the pin carries no coordinates."
                 },
                 "interactive": {
                   "type": "object",
@@ -21406,6 +23072,10 @@
                   "type": "boolean",
                   "description": "True when the chat is archived. Excluded from list responses unless `includeArchive=true`."
                 },
+                "muted": {
+                  "type": "boolean",
+                  "description": "True when the chat is muted in the chat list. Present only when the engine reports it."
+                },
                 "lastMessageAt": {
                   "type": "string",
                   "nullable": true,
@@ -21472,6 +23142,12 @@
                       },
                       "senderName": {
                         "type": "string"
+                      },
+                      "mentionedJids": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
                       },
                       "timestamp": {
                         "type": "string",
@@ -21574,6 +23250,69 @@
                         ],
                         "additionalProperties": false,
                         "description": "Calls (`type: call_log`) only: {direction: in|out, media: voice|video, outcome: answered|missed|rejected|unknown, durationSec (answered calls), isGroup}."
+                      },
+                      "contacts": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string"
+                            },
+                            "phones": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "waId": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "phones"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "description": "Contact cards (`type: vcard` / `multi_vcard`) only, one entry per card: {name, phones (every number as written on the card), waId (the WhatsApp number, digits; omitted when the card has none)}."
+                      },
+                      "location": {
+                        "type": "object",
+                        "properties": {
+                          "latitude": {
+                            "type": "number"
+                          },
+                          "longitude": {
+                            "type": "number"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "address": {
+                            "type": "string"
+                          },
+                          "url": {
+                            "type": "string"
+                          },
+                          "isLive": {
+                            "type": "boolean"
+                          },
+                          "accuracyMeters": {
+                            "type": "number",
+                            "minimum": 0
+                          },
+                          "caption": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "latitude",
+                          "longitude",
+                          "isLive"
+                        ],
+                        "additionalProperties": false,
+                        "description": "Location pins (`type: location` / `live_location`) only: {latitude, longitude (degrees), name?, address?, url? (the venue label), isLive, accuracyMeters? and caption? (live shares)}. Omitted when the pin carries no coordinates."
                       },
                       "interactive": {
                         "type": "object",
@@ -22059,6 +23798,14 @@
           "oldestScannedIso": {
             "type": "string",
             "description": "ISO 8601 timestamp of the oldest message the scan evaluated."
+          },
+          "canLoadFromPhone": {
+            "type": "boolean",
+            "description": "True when older history of this chat can be pulled from the phone with load_more_history."
+          },
+          "notLoaded": {
+            "type": "boolean",
+            "description": "True when the page is empty, unfiltered and the local store holds no messages for this chat yet: the chat is NOT known to be empty. Call load_more_history before concluding there are no messages."
           }
         },
         "additionalProperties": false
@@ -22085,6 +23832,12 @@
             "minLength": 1,
             "maxLength": 200,
             "description": "Target the engine on one of this account's WhatsApp numbers (the Number id). 404 NUMBER_NOT_FOUND if the number is not this account's; 409 ENGINE_NOT_ONLINE if that number has no engine online. Yields to `engineId` when both are given."
+          },
+          "phone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32,
+            "description": "Target one of this account's WhatsApp numbers by its E.164 phone (digits, optional leading +). 404 NUMBER_NOT_FOUND if it is not this account's. Yields to `numberId` when both are given and name the same Number; 400 CONFLICTING_TARGET if they differ."
           },
           "order": {
             "type": "string",
@@ -22479,6 +24232,12 @@
           "senderName": {
             "type": "string"
           },
+          "mentionedJids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "timestamp": {
             "type": "string",
             "format": "date-time"
@@ -22580,6 +24339,69 @@
             ],
             "additionalProperties": false,
             "description": "Calls (`type: call_log`) only: {direction: in|out, media: voice|video, outcome: answered|missed|rejected|unknown, durationSec (answered calls), isGroup}."
+          },
+          "contacts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "phones": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "waId": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name",
+                "phones"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Contact cards (`type: vcard` / `multi_vcard`) only, one entry per card: {name, phones (every number as written on the card), waId (the WhatsApp number, digits; omitted when the card has none)}."
+          },
+          "location": {
+            "type": "object",
+            "properties": {
+              "latitude": {
+                "type": "number"
+              },
+              "longitude": {
+                "type": "number"
+              },
+              "name": {
+                "type": "string"
+              },
+              "address": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "isLive": {
+                "type": "boolean"
+              },
+              "accuracyMeters": {
+                "type": "number",
+                "minimum": 0
+              },
+              "caption": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "latitude",
+              "longitude",
+              "isLive"
+            ],
+            "additionalProperties": false,
+            "description": "Location pins (`type: location` / `live_location`) only: {latitude, longitude (degrees), name?, address?, url? (the venue label), isLive, accuracyMeters? and caption? (live shares)}. Omitted when the pin carries no coordinates."
           },
           "interactive": {
             "type": "object",
@@ -22875,6 +24697,12 @@
             "minLength": 1,
             "maxLength": 200,
             "description": "Target the engine on one of this account's WhatsApp numbers (the Number id). 404 NUMBER_NOT_FOUND if the number is not this account's; 409 ENGINE_NOT_ONLINE if that number has no engine online. Yields to `engineId` when both are given."
+          },
+          "phone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32,
+            "description": "Target one of this account's WhatsApp numbers by its E.164 phone (digits, optional leading +). 404 NUMBER_NOT_FOUND if it is not this account's. Yields to `numberId` when both are given and name the same Number; 400 CONFLICTING_TARGET if they differ."
           },
           "order": {
             "type": "string",
@@ -23194,6 +25022,48 @@
           }
         },
         "additionalProperties": false
+      },
+      "AddMemberResponse": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "participants": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "chatId": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "added",
+                    "already",
+                    "invited",
+                    "not_found",
+                    "refused"
+                  ],
+                  "description": "added; already a member; invited (their privacy allows only an invite, which was sent); not_found (not on WhatsApp); refused."
+                }
+              },
+              "required": [
+                "chatId",
+                "status"
+              ]
+            },
+            "description": "What WhatsApp answered for each participant. A 200 does not mean everyone was added."
+          }
+        },
+        "required": [
+          "ok",
+          "participants"
+        ]
       },
       "CommonGroupsQuery": {
         "type": "object",
@@ -23700,7 +25570,7 @@
             "properties": {
               "code": {
                 "type": "string",
-                "description": "Stable machine-readable error code (e.g. `invalid_request`, `authentication_required`, `not_found`, `rate_limited`, `internal_error`)."
+                "description": "Stable machine-readable error code (e.g. `invalid_request`, `authentication_required`, `not_found`, `rate_limited`, `internal_error`). A send can also fail with `media_unreachable` (502): the engine could not fetch the message's media in time and nothing was sent; retry, and if you sent a media URL, check that it is reachable. During the free API trial a send to a 4th different chat fails with `trial_chat_cap` (402); upgrade to message more chats."
               },
               "message": {
                 "type": "string",
@@ -23829,7 +25699,7 @@
             "properties": {
               "code": {
                 "type": "string",
-                "description": "Stable machine-readable error code (e.g. `invalid_request`, `authentication_required`, `not_found`, `rate_limited`, `internal_error`)."
+                "description": "Stable machine-readable error code (e.g. `invalid_request`, `authentication_required`, `not_found`, `rate_limited`, `internal_error`). A send can also fail with `media_unreachable` (502): the engine could not fetch the message's media in time and nothing was sent; retry, and if you sent a media URL, check that it is reachable. During the free API trial a send to a 4th different chat fails with `trial_chat_cap` (402); upgrade to message more chats."
               },
               "message": {
                 "type": "string",
@@ -24055,7 +25925,7 @@
         "properties": {
           "chatId": {
             "type": "string",
-            "description": "Newsletter JID, e.g. 120363201733549020@newsletter."
+            "description": "Newsletter JID, e.g. 120363000000000001@newsletter."
           },
           "name": {
             "type": "string",
@@ -24106,7 +25976,7 @@
         "properties": {
           "newsletterId": {
             "type": "string",
-            "description": "Newsletter JID, e.g. 120363201733549020@newsletter."
+            "description": "Newsletter JID, e.g. 120363000000000001@newsletter."
           },
           "name": {
             "type": "string",
@@ -24149,6 +26019,101 @@
           "subscribers",
           "invite",
           "verification"
+        ],
+        "additionalProperties": false
+      },
+      "CreateNumberRequest": {
+        "type": "object",
+        "properties": {
+          "link_method": {
+            "type": "string",
+            "enum": [
+              "qr",
+              "pairing_code"
+            ]
+          },
+          "phone_number": {
+            "type": "string",
+            "pattern": "^\\+[1-9][0-9]{7,14}$"
+          }
+        },
+        "additionalProperties": false
+      },
+      "NumberResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The Number id."
+          },
+          "phone_number": {
+            "type": "string",
+            "nullable": true,
+            "description": "E.164, once known."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "starting",
+              "qr",
+              "pairing_code",
+              "link_failed",
+              "syncing",
+              "connected",
+              "reconnecting",
+              "offline",
+              "removed",
+              "disconnected",
+              "plan_required"
+            ],
+            "description": "Where the Number is: linking (starting, qr, pairing_code, link_failed), up (syncing, connected, reconnecting), or down (offline, removed, disconnected, plan_required)."
+          },
+          "link_method": {
+            "type": "string",
+            "enum": [
+              "qr",
+              "pairing_code"
+            ]
+          },
+          "qr": {
+            "type": "string",
+            "nullable": true,
+            "description": "QR payload to render while status is qr; it rotates, so poll."
+          },
+          "pairing_code": {
+            "type": "string",
+            "nullable": true,
+            "description": "Code to type in WhatsApp > Linked devices while status is pairing_code."
+          },
+          "link_error": {
+            "type": "string",
+            "nullable": true,
+            "description": "Why the link failed, while status is link_failed."
+          },
+          "connected_at": {
+            "type": "string",
+            "nullable": true
+          },
+          "first_connected_at": {
+            "type": "string",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "phone_number",
+          "status",
+          "link_method",
+          "qr",
+          "pairing_code",
+          "link_error",
+          "connected_at",
+          "first_connected_at",
+          "created_at"
         ],
         "additionalProperties": false
       },
@@ -24368,6 +26333,7 @@
               "before-wa-send",
               "bt-sent",
               "sending",
+              "retrying",
               "sent",
               "sent_pending_ack",
               "confirmed",
@@ -24431,7 +26397,7 @@
         "properties": {
           "id": {
             "type": "string",
-            "description": "Primary handle for the message. Scheduled sends: the queue id (accepted by GET/cancel /v1/scheduled-messages/{id}). Direct sends: the serialized WhatsApp message key (== waMessageKey._serialized), accepted by GET /v1/messages/{id}."
+            "description": "Primary handle for the message. Scheduled sends: the queue id (accepted by GET/cancel /v1/scheduled-messages/{id}). Direct sends: the serialized WhatsApp message key (== waMessageKey._serialized), accepted by GET /v1/messages/{id}. A direct send answered 202 (not yet confirmed): its message id, accepted by GET /v1/scheduled-messages/{id} (`statusUrl`)."
           },
           "waMessageKey": {
             "type": "object",
@@ -24521,6 +26487,7 @@
               "before-wa-send",
               "bt-sent",
               "sending",
+              "retrying",
               "sent",
               "sent_pending_ack",
               "confirmed",
@@ -24685,6 +26652,10 @@
             ],
             "additionalProperties": false
           },
+          "statusUrl": {
+            "type": "string",
+            "description": "Set only on a 202 Accepted send that WhatsApp had not confirmed yet: GET this path for the message's status (pending until WhatsApp confirms it, then confirmed with its waMessageKey). Do not resend while it is pending."
+          },
           "warning": {
             "type": "object",
             "properties": {
@@ -24705,6 +26676,25 @@
               "message"
             ],
             "additionalProperties": false
+          },
+          "communityRedirect": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "type": "string",
+                "description": "The Community's main group the request named."
+              },
+              "to": {
+                "type": "string",
+                "description": "The Community's Announcements group the message goes to (also `to`)."
+              }
+            },
+            "required": [
+              "from",
+              "to"
+            ],
+            "additionalProperties": false,
+            "description": "Set when a Community's main group was replaced by its Announcements group."
           }
         },
         "required": [
@@ -24738,6 +26728,7 @@
           "before-wa-send",
           "bt-sent",
           "sending",
+          "retrying",
           "sent",
           "sent_pending_ack",
           "confirmed",
@@ -25331,6 +27322,10 @@
             "type": "string",
             "format": "date-time"
           },
+          "cancelIfReplied": {
+            "type": "boolean",
+            "description": "Cancel this scheduled message if the recipient replies before it is sent. Requires sendAt; not combined with recurrence."
+          },
           "recurrence": {
             "type": "object",
             "properties": {
@@ -25390,6 +27385,10 @@
               "frequency"
             ],
             "additionalProperties": false
+          },
+          "cancelIfReplied": {
+            "type": "boolean",
+            "description": "Cancel this scheduled message if the recipient replies before it is sent. Requires sendAt; not combined with recurrence."
           },
           "recipientName": {
             "type": "string",
@@ -25534,8 +27533,8 @@
         "properties": {
           "url": {
             "type": "string",
-            "format": "uri",
-            "maxLength": 2048
+            "maxLength": 2048,
+            "format": "uri"
           },
           "events": {
             "type": "array",
@@ -25569,7 +27568,8 @@
                 "poll_vote_webhook",
                 "reply_to_my_message_webhook",
                 "message_deleted_revoked_webhook",
-                "message_edited_webhook"
+                "message_edited_webhook",
+                "number.status_changed"
               ]
             },
             "minItems": 1
@@ -25606,13 +27606,63 @@
         ],
         "additionalProperties": false
       },
+      "TestWebhookRequest": {
+        "type": "object",
+        "properties": {
+          "event": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "TestWebhookResponse": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "integer",
+            "nullable": true
+          },
+          "latency_ms": {
+            "type": "number"
+          },
+          "event": {
+            "type": "string"
+          },
+          "content_type": {
+            "type": "string",
+            "nullable": true
+          },
+          "hint": {
+            "type": "string",
+            "nullable": true
+          },
+          "error_code": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "ok",
+          "status",
+          "latency_ms",
+          "event",
+          "content_type",
+          "hint",
+          "error_code"
+        ],
+        "additionalProperties": false
+      },
       "UpdateWebhookRequest": {
         "type": "object",
         "properties": {
           "url": {
             "type": "string",
-            "format": "uri",
-            "maxLength": 2048
+            "maxLength": 2048,
+            "format": "uri"
           },
           "events": {
             "type": "array",
@@ -25646,15 +27696,16 @@
                 "poll_vote_webhook",
                 "reply_to_my_message_webhook",
                 "message_deleted_revoked_webhook",
-                "message_edited_webhook"
+                "message_edited_webhook",
+                "number.status_changed"
               ]
             },
             "minItems": 1
           },
           "description": {
             "type": "string",
-            "maxLength": 120,
-            "nullable": true
+            "nullable": true,
+            "maxLength": 120
           },
           "status": {
             "type": "string",
@@ -25679,10 +27730,10 @@
           },
           "headers": {
             "type": "object",
+            "nullable": true,
             "additionalProperties": {
               "type": "string"
             },
-            "nullable": true,
             "description": "Extra headers sent with every delivery, up to 10. Allowed names: `Authorization` or `X-*` (not `X-Blueticks-*`, `X-Forwarded-*` or `X-Real-IP`). Values are sealed at rest and never returned; reads show only `header_names`. System headers (signing, `Content-Type`, `Blueticks-*`) always win on a name clash. On PATCH the object replaces all existing custom headers; `null` removes them."
           }
         },
