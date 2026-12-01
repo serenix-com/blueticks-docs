@@ -2,7 +2,7 @@
 // (keys, checkout) and with a console-owned API key (numbers). No `any`, every response is narrowed.
 import type { SignupAttributionBody } from './attribution';
 import { trackConsoleSignupCompleted } from './attribution-browser';
-import { friendlyError, NETWORK_MESSAGE, type ConsoleErrorCode, type ErrorBody } from './errors';
+import { friendlyError, NETWORK_MESSAGE, PHONE_FORMAT_MESSAGE, type ConsoleErrorCode, type ErrorBody } from './errors';
 
 export const API_BASE: string = (process.env.NEXT_PUBLIC_CONSOLE_API_BASE ?? 'https://api.blueticks.co').replace(/\/$/, '');
 
@@ -183,6 +183,8 @@ export async function listNumbers(): Promise<NumberRow[]> {
 }
 
 export async function addNumber(linkMethod: 'qr' | 'pairing_code', phone?: string): Promise<NumberRow> {
+  // A pairing code needs the number; stop here with the same plain message instead of a doomed POST.
+  if (linkMethod === 'pairing_code' && (phone === undefined || phone.trim() === '')) throw new ApiError(400, PHONE_FORMAT_MESSAGE);
   const out = await v1('v1/numbers', {
     method: 'POST',
     body: { link_method: linkMethod, ...(phone ? { phone_number: phone } : {}) },
