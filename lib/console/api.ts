@@ -2,6 +2,7 @@
 // (keys, checkout) and with a console-owned API key (numbers). No `any`, every response is narrowed.
 import type { SignupAttributionBody } from './attribution';
 import { trackConsoleSignupCompleted } from './attribution-browser';
+import { friendlyError, NETWORK_MESSAGE, type ConsoleErrorCode } from './errors';
 
 export const API_BASE: string = (process.env.NEXT_PUBLIC_CONSOLE_API_BASE ?? 'https://api.blueticks.co').replace(/\/$/, '');
 
@@ -10,7 +11,7 @@ const WORKSPACE_KEY = 'bt-console-workspace';
 const CONSOLE_KEY = 'bt-console-key';
 
 export class ApiError extends Error {
-  constructor(public readonly status: number, message: string) {
+  constructor(public readonly status: number, message: string, public readonly code?: ConsoleErrorCode) {
     super(message);
   }
 }
@@ -39,19 +40,22 @@ export const session = {
 async function call(path: string, init: { method?: string; body?: unknown; bearer?: string | null }): Promise<unknown> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (init.bearer) headers.Authorization = `Bearer ${init.bearer}`;
-  const res = await fetch(`${API_BASE}/${path}`, {
-    method: init.method ?? 'GET',
-    headers,
-    body: init.body === undefined ? undefined : JSON.stringify(init.body),
-  });
+  const method = init.method ?? 'GET';
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}/${path}`, { method, headers, body: init.body === undefined ? undefined : JSON.stringify(init.body) });
+  } catch {
+    throw new ApiError(0, NETWORK_MESSAGE);
+  }
   const text = await res.text();
   let json: unknown = null;
   try { json = text ? JSON.parse(text) : null; } catch { json = null; }
   if (!res.ok) {
     // Accounts without a paid plan share the free quota; on /v1 that wall means "pick a plan first".
     if (res.status === 429 && path.startsWith('v1/')) throw new ApiError(429, 'This account has no active plan yet. Choose one on the Billing page, then add a Number.');
-    const message = isRecord(json) ? str(json.message) ?? str(json.error) : null;
-    throw new ApiError(res.status, message ?? `Request failed (${res.status})`);
+    const raw = isRecord(json) ? str(json.message) ?? str(json.error) : null;
+    const friendly = friendlyError({ path, method }, res.status, raw);
+    throw new ApiError(res.status, friendly.message, friendly.code);
   }
   return json;
 }

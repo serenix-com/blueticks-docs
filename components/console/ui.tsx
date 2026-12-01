@@ -3,6 +3,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode, type FormEvent } from 'react';
 import { session } from '@/lib/console/api';
+import { failureState } from '@/lib/console/submit-state';
+import type { ConsoleErrorCode } from '@/lib/console/errors';
 
 export function useGuard(): boolean {
   const router = useRouter();
@@ -57,9 +59,10 @@ export function Field({ label, ...props }: { label: string } & React.InputHTMLAt
   );
 }
 
-export function Button({ children, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
+export function Button({ children, variant = 'primary', style, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'ghost' }) {
+  const primary = variant === 'primary';
   return (
-    <button {...props} className="rounded-lg px-4 py-2 text-sm font-medium disabled:opacity-50" style={{ background: 'var(--bt-blue)', color: '#fff' }}>
+    <button {...props} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-[var(--bt-blue-glow)] disabled:opacity-50" style={{ background: primary ? 'var(--bt-blue)' : 'transparent', color: primary ? '#fff' : 'var(--d-ink-2)', border: primary ? 'none' : '1px solid var(--d-border-2)', ...style }}>
       {children}
     </button>
   );
@@ -72,11 +75,20 @@ export function ErrorLine({ message }: { message: string | null }) {
 export function useSubmit(action: () => Promise<void>) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [code, setCode] = useState<ConsoleErrorCode | null>(null);
   const submit = async (e?: FormEvent) => {
     e?.preventDefault();
     setBusy(true);
     setError(null);
-    try { await action(); } catch (err) { setError(err instanceof Error ? err.message : 'Something went wrong'); } finally { setBusy(false); }
+    setCode(null);
+    try {
+      await action();
+    } catch (err) {
+      const f = failureState(err);
+      setError(f.error);
+      setCode(f.code);
+    } finally { setBusy(false); }
   };
-  return { busy, error, submit };
+  const reset = () => { setError(null); setCode(null); };
+  return { busy, error, code, submit, reset };
 }
