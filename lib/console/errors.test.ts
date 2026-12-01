@@ -12,7 +12,7 @@ describe('friendlyError', () => {
     expect(out.message).not.toMatch(/value already exists/);
   });
   it('maps an E11000 duplicate on signup too', () => {
-    expect(friendlyError(signup, 400, 'E11000 duplicate key error collection: users index: email_1').code).toBe('email_taken');
+    expect(friendlyError(signup, 409, 'E11000 duplicate key error collection: users index: email_1').code).toBe('email_taken');
   });
   it('maps a failed login to plain copy', () => {
     expect(friendlyError(login, 401, 'Invalid login')).toEqual({ message: BAD_CREDENTIALS_MESSAGE, code: 'bad_credentials' });
