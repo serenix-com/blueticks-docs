@@ -3,6 +3,7 @@ import './global.css';
 import type { Metadata } from 'next';
 import { buildRootMetadata } from '@/lib/seo';
 import { AnalyticsLoader } from '@/components/analytics-loader';
+import { ConsentBanner } from '@/components/consent-banner';
 // Self-hosted (bundled in the `geist` package) so builds never fetch fonts
 // from Google and can't flake on the network (#1579).
 import { GeistSans } from 'geist/font/sans';
@@ -31,6 +32,7 @@ export default function Layout({ children }: LayoutProps<'/'>) {
         <RootProvider>{children}</RootProvider>
         {/* GA4 loads only after analytics consent (the shared bt_consent cookie). */}
         <AnalyticsLoader />
+        <ConsentBanner />
       </body>
     </html>
   );
