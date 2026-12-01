@@ -1,5 +1,7 @@
 // #2748 S6: typed client for the developer console. Talks to the Blueticks backend with the account JWT
 // (keys, checkout) and with a console-owned API key (numbers). No `any`, every response is narrowed.
+import type { SignupAttributionBody } from './attribution';
+import { trackConsoleSignupCompleted } from './attribution-browser';
 
 export const API_BASE: string = (process.env.NEXT_PUBLIC_CONSOLE_API_BASE ?? 'https://api.blueticks.co').replace(/\/$/, '');
 
@@ -77,9 +79,14 @@ export async function login(email: string, password: string): Promise<void> {
   await startSession(email, password);
 }
 
-/** The backend only treats this as a console account when the browser Origin is a console host (server-checked). */
-export async function signup(email: string, password: string): Promise<void> {
-  await call('users', { method: 'POST', body: { cmd: 'register', email: email.toLowerCase(), password, signup_context: 'dev_console' } });
+/**
+ * The backend only treats this as a console account when the browser Origin is a console host (server-checked).
+ * #51: carries the same attribution fields as the web app's email signup (see lib/console/attribution.ts).
+ */
+export async function signup(email: string, password: string, attribution: SignupAttributionBody = { analytics_consent: false }): Promise<void> {
+  await call('users', { method: 'POST', body: { cmd: 'register', email: email.toLowerCase(), password, ...attribution, signup_context: 'dev_console' } });
+  // The register call throws for an existing email, so this counts new accounts only.
+  trackConsoleSignupCompleted();
   await startSession(email, password);
 }
 
@@ -102,9 +109,16 @@ export async function listKeys(): Promise<ApiKeyRow[]> {
   return rows.map(toKey).filter((k): k is ApiKeyRow => k !== null);
 }
 
-export async function createKey(name: string, scopes?: string[]): Promise<{ row: ApiKeyRow; fullKey: string }> {
+/** BE#3279 (#2794): `origin: 'console'` marks the key the console mints for itself, so the backend rotates it. */
+type KeyOrigin = 'console';
+
+export function createKey(name: string, scopes?: string[]): Promise<{ row: ApiKeyRow; fullKey: string }> {
+  return mintKey(name, scopes);
+}
+
+async function mintKey(name: string, scopes?: string[], origin?: KeyOrigin): Promise<{ row: ApiKeyRow; fullKey: string }> {
   const ws = session.workspaceId();
-  const out = await call('internal/api-keys', { method: 'POST', bearer: authed(), body: { workspaceId: ws, name, ...(scopes ? { scopes } : {}) } });
+  const out = await call('internal/api-keys', { method: 'POST', bearer: authed(), body: { workspaceId: ws, name, ...(scopes ? { scopes } : {}), ...(origin ? { origin } : {}) } });
   const row = toKey(out);
   const fullKey = isRecord(out) ? str(out.fullKey) : null;
   if (!row || !fullKey) throw new ApiError(500, 'Unexpected key response');
@@ -122,7 +136,8 @@ export function consoleKey(): Promise<string> {
   const existing = session.consoleKey();
   if (existing) return Promise.resolve(existing);
   // One mint at a time: the numbers page fires several calls on load.
-  pendingConsoleKey ??= createKey('Console', ['engines:read', 'engines:write'])
+  // origin 'console': the backend revokes this creator's earlier console keys instead of leaking one per login.
+  pendingConsoleKey ??= mintKey('Console', ['engines:read', 'engines:write'], 'console')
     .then(({ fullKey }) => { write(CONSOLE_KEY, fullKey); return fullKey; })
     .finally(() => { pendingConsoleKey = null; });
   return pendingConsoleKey;

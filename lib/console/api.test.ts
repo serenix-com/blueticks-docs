@@ -37,6 +37,23 @@ describe('console v1 calls', () => {
     expect(seen.some((s) => s.includes('Bearer bt_live_fresh'))).toBe(true);
   });
 
+  it('marks the console\'s own key with origin "console" (BE#3279), and never a user-made key', async () => {
+    store.set('bt-console-token', 'jwt');
+    store.set('bt-console-workspace', 'ws1');
+    const bodies: unknown[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, init: RequestInit) => {
+      bodies.push(JSON.parse(String(init.body)));
+      return json(201, { _id: 'k1', name: 'Console', keyPrefix: 'bt_live_k', createdAt: '2026-12-01', fullKey: 'bt_live_minted' });
+    }));
+    const { consoleKey, createKey } = await import('./api');
+    await expect(consoleKey()).resolves.toBe('bt_live_minted');
+    await createKey('Production');
+    expect(bodies).toEqual([
+      { workspaceId: 'ws1', name: 'Console', scopes: ['engines:read', 'engines:write'], origin: 'console' },
+      { workspaceId: 'ws1', name: 'Production' },
+    ]);
+  });
+
   it('refuses a non-https checkout url', async () => {
     store.set('bt-console-token', 'jwt');
     vi.stubGlobal('fetch', vi.fn(async () => json(200, { checkoutPageUrl: 'http://evil.example/x' })));
@@ -51,5 +68,40 @@ describe('console v1 calls', () => {
     await login('b@example.com', 'pw');
     expect(session.consoleKey()).toBeNull();
     expect(session.workspaceId()).toBe('wsB');
+  });
+});
+
+describe('console signup (#51)', () => {
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  async function runSignup(cookie: string): Promise<{ body: Record<string, unknown>; events: unknown[][] }> {
+    const store = new Map<string, string>();
+    const storage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => { store.set(k, v); }, removeItem: (k: string) => { store.delete(k); } };
+    const events: unknown[][] = [];
+    vi.stubGlobal('window', { localStorage: storage, sessionStorage: storage, location: { href: 'https://dev.blueticks.co/console/signup?utm_source=hn' }, gtag: (...args: unknown[]) => { events.push(args); } });
+    vi.stubGlobal('document', { cookie, referrer: '' });
+    let body: Record<string, unknown> = {};
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit) => {
+      if (url.endsWith('/users')) { body = JSON.parse(String(init.body)); return json(201, { _id: 'u1' }); }
+      return json(201, { accessToken: 'jwt', user: { currentWorkspace: 'ws' } });
+    }));
+    vi.resetModules();
+    const { signup } = await import('./api');
+    const { readConsoleSignupAttribution } = await import('./attribution-browser');
+    await signup('New@Example.com', 'password1', readConsoleSignupAttribution());
+    return { body, events };
+  }
+
+  it('posts the attribution fields with the dev_console context, and no GA event without consent', async () => {
+    const { body, events } = await runSignup('');
+    expect(body).toMatchObject({ cmd: 'register', email: 'new@example.com', signup_context: 'dev_console', analytics_consent: false, signup_attribution: { landing_page: 'https://dev.blueticks.co/console/signup', utm_source: 'hn' } });
+    expect(events).toEqual([]);
+  });
+
+  it('fires website_signup_completed with signup_location=dev_console only with analytics consent', async () => {
+    const consent = encodeURIComponent(JSON.stringify({ v: 1, consentId: 'c1', choices: { analytics: true, marketing: false, functional: true }, policyVersion: '2026-10-21', bannerVersion: '1', ts: '2026-11-30T09:00:00.000Z' }));
+    const { body, events } = await runSignup(`bt_consent=${consent}`);
+    expect(body.analytics_consent).toBe(true);
+    expect(events).toEqual([['event', 'website_signup_completed', { event_category: 'conversion', signup_location: 'dev_console', method: 'email', transport_type: 'beacon' }]]);
   });
 });
