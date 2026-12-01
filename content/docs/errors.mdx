@@ -96,7 +96,8 @@ retryable statuses, the SDK uses its own exponential backoff.
 ## Free plan limit
 
 On the free plan the REST API and the MCP server share one quota of **5
-requests per 6-hour window**, and any paid plan is unlimited. Past the quota the
+requests per 6-hour window**; any paid plan has no such quota (the per-key
+per-minute limits below still apply). Past the quota the
 API answers `429 rate_limited` with `Retry-After` set to the seconds left in the
 window, and an `error.upgrade` object:
 
