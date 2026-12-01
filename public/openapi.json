@@ -11929,6 +11929,10 @@
                     "type": "string",
                     "format": "date-time"
                   },
+                  "cancelIfReplied": {
+                    "type": "boolean",
+                    "description": "Cancel this scheduled message if the recipient replies before it is sent. Requires sendAt; not combined with recurrence."
+                  },
                   "recurrence": {
                     "type": "object",
                     "properties": {
@@ -27317,6 +27321,10 @@
           "sendAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "cancelIfReplied": {
+            "type": "boolean",
+            "description": "Cancel this scheduled message if the recipient replies before it is sent. Requires sendAt; not combined with recurrence."
           },
           "recurrence": {
             "type": "object",
