@@ -37,6 +37,23 @@ describe('console v1 calls', () => {
     expect(seen.some((s) => s.includes('Bearer bt_live_fresh'))).toBe(true);
   });
 
+  it('marks the console\'s own key with origin "console" (BE#3279), and never a user-made key', async () => {
+    store.set('bt-console-token', 'jwt');
+    store.set('bt-console-workspace', 'ws1');
+    const bodies: unknown[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, init: RequestInit) => {
+      bodies.push(JSON.parse(String(init.body)));
+      return json(201, { _id: 'k1', name: 'Console', keyPrefix: 'bt_live_k', createdAt: '2026-12-01', fullKey: 'bt_live_minted' });
+    }));
+    const { consoleKey, createKey } = await import('./api');
+    await expect(consoleKey()).resolves.toBe('bt_live_minted');
+    await createKey('Production');
+    expect(bodies).toEqual([
+      { workspaceId: 'ws1', name: 'Console', scopes: ['engines:read', 'engines:write'], origin: 'console' },
+      { workspaceId: 'ws1', name: 'Production' },
+    ]);
+  });
+
   it('refuses a non-https checkout url', async () => {
     store.set('bt-console-token', 'jwt');
     vi.stubGlobal('fetch', vi.fn(async () => json(200, { checkoutPageUrl: 'http://evil.example/x' })));

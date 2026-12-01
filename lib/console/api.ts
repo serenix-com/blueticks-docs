@@ -109,9 +109,16 @@ export async function listKeys(): Promise<ApiKeyRow[]> {
   return rows.map(toKey).filter((k): k is ApiKeyRow => k !== null);
 }
 
-export async function createKey(name: string, scopes?: string[]): Promise<{ row: ApiKeyRow; fullKey: string }> {
+/** BE#3279 (#2794): `origin: 'console'` marks the key the console mints for itself, so the backend rotates it. */
+type KeyOrigin = 'console';
+
+export function createKey(name: string, scopes?: string[]): Promise<{ row: ApiKeyRow; fullKey: string }> {
+  return mintKey(name, scopes);
+}
+
+async function mintKey(name: string, scopes?: string[], origin?: KeyOrigin): Promise<{ row: ApiKeyRow; fullKey: string }> {
   const ws = session.workspaceId();
-  const out = await call('internal/api-keys', { method: 'POST', bearer: authed(), body: { workspaceId: ws, name, ...(scopes ? { scopes } : {}) } });
+  const out = await call('internal/api-keys', { method: 'POST', bearer: authed(), body: { workspaceId: ws, name, ...(scopes ? { scopes } : {}), ...(origin ? { origin } : {}) } });
   const row = toKey(out);
   const fullKey = isRecord(out) ? str(out.fullKey) : null;
   if (!row || !fullKey) throw new ApiError(500, 'Unexpected key response');
@@ -129,7 +136,8 @@ export function consoleKey(): Promise<string> {
   const existing = session.consoleKey();
   if (existing) return Promise.resolve(existing);
   // One mint at a time: the numbers page fires several calls on load.
-  pendingConsoleKey ??= createKey('Console', ['engines:read', 'engines:write'])
+  // origin 'console': the backend revokes this creator's earlier console keys instead of leaking one per login.
+  pendingConsoleKey ??= mintKey('Console', ['engines:read', 'engines:write'], 'console')
     .then(({ fullKey }) => { write(CONSOLE_KEY, fullKey); return fullKey; })
     .finally(() => { pendingConsoleKey = null; });
   return pendingConsoleKey;
