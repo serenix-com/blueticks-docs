@@ -3,6 +3,7 @@ import Script from 'next/script';
 import './global.css';
 import type { Metadata } from 'next';
 import { buildRootMetadata } from '@/lib/seo';
+import { LandingCapture } from '@/components/console/landing-capture';
 // Self-hosted (bundled in the `geist` package) so builds never fetch fonts
 // from Google and can't flake on the network (#1579).
 import { GeistSans } from 'geist/font/sans';
@@ -55,6 +56,7 @@ export default function Layout({ children }: LayoutProps<'/'>) {
             })();
           `}
         </Script>
+        <LandingCapture />
         <RootProvider>{children}</RootProvider>
       </body>
     </html>

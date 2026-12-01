@@ -1,5 +1,7 @@
 // #2748 S6: typed client for the developer console. Talks to the Blueticks backend with the account JWT
 // (keys, checkout) and with a console-owned API key (numbers). No `any`, every response is narrowed.
+import type { SignupAttributionBody } from './attribution';
+import { trackConsoleSignupCompleted } from './attribution-browser';
 
 export const API_BASE: string = (process.env.NEXT_PUBLIC_CONSOLE_API_BASE ?? 'https://api.blueticks.co').replace(/\/$/, '');
 
@@ -77,9 +79,14 @@ export async function login(email: string, password: string): Promise<void> {
   await startSession(email, password);
 }
 
-/** The backend only treats this as a console account when the browser Origin is a console host (server-checked). */
-export async function signup(email: string, password: string): Promise<void> {
-  await call('users', { method: 'POST', body: { cmd: 'register', email: email.toLowerCase(), password, signup_context: 'dev_console' } });
+/**
+ * The backend only treats this as a console account when the browser Origin is a console host (server-checked).
+ * #51: carries the same attribution fields as the web app's email signup (see lib/console/attribution.ts).
+ */
+export async function signup(email: string, password: string, attribution: SignupAttributionBody = { analytics_consent: false }): Promise<void> {
+  await call('users', { method: 'POST', body: { cmd: 'register', email: email.toLowerCase(), password, ...attribution, signup_context: 'dev_console' } });
+  // The register call throws for an existing email, so this counts new accounts only.
+  trackConsoleSignupCompleted();
   await startSession(email, password);
 }
 
