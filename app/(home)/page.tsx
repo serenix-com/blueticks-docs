@@ -96,7 +96,7 @@ export default function HomePage() {
                 <span>⌁ 6M+ msgs/mo</span>
                 <span>· 5 SDKs</span>
                 <span>· p50 118ms</span>
-                <span>· From $15 per number</span>
+                <span>· From $15 a month</span>
               </div>
             </div>
 
