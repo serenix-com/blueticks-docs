@@ -94,7 +94,7 @@ export default function HomePage() {
                 }}
               >
                 <span>⌁ 6M+ msgs/mo</span>
-                <span>· 12 SDKs</span>
+                <span>· 5 SDKs</span>
                 <span>· p50 118ms</span>
                 <span>· $9 to start</span>
               </div>

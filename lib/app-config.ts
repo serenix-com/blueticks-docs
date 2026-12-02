@@ -13,7 +13,8 @@ export function getAppConfig(hostname: string | undefined): AppConfig {
   if (hostname === 'localhost' || hostname === '127.0.0.1' || hostname.startsWith('192.168.') || hostname.startsWith('10.')) {
     return configs.local;
   }
-  if (hostname.includes('staging') || hostname.startsWith('dev.')) {
+  // dev.blueticks.co is the PRODUCTION docs host: only staging hostnames get the staging app.
+  if (hostname.includes('staging')) {
     return configs.staging;
   }
   return configs.prod;
