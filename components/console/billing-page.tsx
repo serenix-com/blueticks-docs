@@ -16,7 +16,7 @@ export function BillingPage() {
     <Shell signedIn>
       {params.has('purchaseSuccess') && <Card><p className="text-sm">Payment received. Your plan is active. Add a Number under <a className="underline" href="/console/numbers">Numbers</a>.</p></Card>}
       <Card title="Choose a plan">
-        <p className="mb-4 text-sm" style={{ color: 'var(--d-ink-3)' }}>Each plan sets how many WhatsApp numbers you can connect under <a className="underline" href="/console/numbers">Numbers</a> and send from with your API key.</p>
+        <p className="mb-4 text-sm" style={{ color: 'var(--d-ink-3)' }}>Pick how many WhatsApp numbers you want to send from with your API key. You connect them under <a className="underline" href="/console/numbers">Numbers</a>.</p>
         <div className="mb-4 flex gap-2 text-sm" role="group" aria-label="Billing interval">
           {(['Monthly', 'Yearly'] as const).map((i) => (
             <button key={i} type="button" aria-pressed={interval === i} onClick={() => setInterval(i)} className="rounded-lg border px-3 py-1" style={{ borderColor: interval === i ? 'var(--bt-blue)' : 'var(--d-border-2)' }}>
