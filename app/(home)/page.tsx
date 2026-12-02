@@ -77,7 +77,7 @@ export default function HomePage() {
                 EU & US regions.
               </p>
               <div className="flex flex-wrap" style={{ gap: 10 }}>
-                <Link href="/docs/authentication" className="bt-btn bt-btn-accent">
+                <Link href="/console/signup" className="bt-btn bt-btn-accent">
                   Get an API key →
                 </Link>
                 <Link href="/docs/quickstart" className="bt-btn bt-btn-ghost">
@@ -96,7 +96,7 @@ export default function HomePage() {
                 <span>⌁ 6M+ msgs/mo</span>
                 <span>· 5 SDKs</span>
                 <span>· p50 118ms</span>
-                <span>· $9 to start</span>
+                <span>· From $15 per number</span>
               </div>
             </div>
 

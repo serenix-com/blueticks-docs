@@ -6,6 +6,10 @@ export function baseOptions(): BaseLayoutProps {
     nav: {
       title: appName,
     },
+    links: [
+      { text: 'Get API key', url: '/console/signup' },
+      { text: 'Sign in', url: '/console/login' },
+    ],
     githubUrl: `https://github.com/${gitConfig.user}/${gitConfig.repo}`,
   };
 }
