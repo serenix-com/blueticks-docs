@@ -20,7 +20,8 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
   }, [mode]);
   const { busy, error, code, submit, reset } = useSubmit(async () => {
     if (mode === 'signup') await signup(email, password, readConsoleSignupAttribution()); else await login(email, password);
-    router.replace('/console/keys');
+    // A new API account has no plan yet: start on the plan picker; returning users go to their keys.
+    router.replace(mode === 'signup' ? '/console/billing' : '/console/keys');
   });
   const isSignup = mode === 'signup';
   return (
