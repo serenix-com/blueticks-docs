@@ -15,6 +15,10 @@ export const REF_PARAM = 'bt_ref';
 export const REF_KEY = 'bt_api_ref';
 export const PENDING_PLAN_KEY = 'bt_api_plan_pending';
 export const COMPLETE_SENT_KEY = 'bt_api_plan_complete_sent';
+function isRecord(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
 const TOKEN = /^[a-z0-9_]{1,40}$/;
 
 /** A location/ref token, or undefined. Lowercase letters, digits and underscore only, so a crafted URL cannot inject values. */
@@ -85,7 +89,7 @@ export function pendingPlan(session: KeyValueStore | null): ApiPlanParams {
   try {
     const raw = session?.getItem(PENDING_PLAN_KEY);
     const parsed: unknown = raw ? JSON.parse(raw) : null;
-    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return {};
+    if (!isRecord(parsed)) return {};
     const out: ApiPlanParams = {};
     for (const [k, v] of Object.entries(parsed)) if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') out[k] = v;
     return out;
