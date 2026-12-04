@@ -1,10 +1,11 @@
 'use client';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode, type FormEvent } from 'react';
 import { session } from '@/lib/console/api';
 import { failureState } from '@/lib/console/submit-state';
 import type { ConsoleErrorCode } from '@/lib/console/errors';
+import { ApiPlanBanner } from './api-plan-banner';
 
 export function useGuard(): boolean {
   const router = useRouter();
@@ -24,7 +25,10 @@ const NAV = [
 
 export function Shell({ children, signedIn }: { children: ReactNode; signedIn: boolean }) {
   const router = useRouter();
+  const onBilling = usePathname().startsWith('/console/billing'); // the plan page itself needs no banner
   return (
+    <>
+    {!onBilling && <ApiPlanBanner surface="console" />}
     <div className="mx-auto w-full max-w-3xl px-4 py-6" style={{ color: 'var(--d-ink)' }}>
       <header className="mb-6 flex flex-wrap items-center gap-x-5 gap-y-2">
         <Link href="/" className="font-semibold">Blueticks API</Link>
@@ -38,6 +42,7 @@ export function Shell({ children, signedIn }: { children: ReactNode; signedIn: b
       </header>
       {children}
     </div>
+    </>
   );
 }
 
