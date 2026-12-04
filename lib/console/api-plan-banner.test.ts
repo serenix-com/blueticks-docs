@@ -5,7 +5,7 @@ import { bannerContent, cheapestMonthly } from './api-plan-banner';
 describe('API plan banner copy', () => {
   it('quotes the cheapest plan from the table the billing page sells from', () => {
     expect(cheapestMonthly()).toBe(Math.min(...API_PLANS.map((p) => p.monthly)));
-    expect(bannerContent('signed_out', 'docs').line).toContain(`From $${cheapestMonthly()} a month per number`);
+    expect(bannerContent('signed_out', 'docs').line).toContain(`From $${cheapestMonthly()} a month for one number`);
   });
   it('sends a signed-out visitor to signup and a signed-in one to billing', () => {
     expect(bannerContent('signed_out', 'docs')).toMatchObject({ href: '/console/signup', cta: 'Get an API key' });

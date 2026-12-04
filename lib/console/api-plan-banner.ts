@@ -20,7 +20,7 @@ export function cheapestMonthly(): number {
 }
 
 export function bannerContent(audience: BannerAudience, surface: BannerSurface): BannerContent {
-  const line = `Send from your own WhatsApp number over the API. From $${cheapestMonthly()} a month per number.`;
+  const line = `Send from your own WhatsApp number over the API. From $${cheapestMonthly()} a month for one number.`;
   const location = surface === 'docs' ? 'docs_banner' : 'console_banner';
   return audience === 'signed_in'
     ? { line, cta: 'See API plans', href: '/console/billing', location }

@@ -14,7 +14,9 @@ export function ApiPlanBanner({ surface }: { surface: BannerSurface }) {
   const [signedIn, setSignedIn] = useState(false);
   useEffect(() => {
     setSignedIn(Boolean(session.token()));
-    setShown(store()?.getItem(BANNER_DISMISS_KEY) !== '1');
+    let dismissed = false;
+    try { dismissed = store()?.getItem(BANNER_DISMISS_KEY) === '1'; } catch { /* blocked */ }
+    setShown(!dismissed);
   }, []);
   if (!shown) return null;
   const c = bannerContent(signedIn ? 'signed_in' : 'signed_out', surface);
