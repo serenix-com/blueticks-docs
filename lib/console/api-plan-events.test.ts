@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { KeyValueStore } from './attribution';
+import { buildSignupAttribution, captureLanding } from './attribution';
 import {
   buildParams, cleanToken, COMPLETE_SENT_KEY, locationForLink, markCheckoutOpened, pendingPlan, planParams, refFromSearch, rememberRef,
   sendApiPlanEvent, shouldReportComplete, storedRef,
@@ -79,5 +80,32 @@ describe('checkout complete', () => {
     expect(pendingPlan(s)).toEqual({});
     s.setItem('bt_api_plan_pending', 'nope');
     expect(pendingPlan(s)).toEqual({});
+  });
+});
+
+describe('bt_ref never reaches signup attribution', () => {
+  const NOW = Date.parse('2026-12-04T10:00:00.000Z');
+  const NOW_ISO = new Date(NOW).toISOString();
+  const attribution = (href: string, session: KeyValueStore, local: KeyValueStore) =>
+    buildSignupAttribution({ href, referrer: '', cookieString: '', nowMs: NOW, session, local }).signup_attribution;
+
+  it('a later bt_ref landing leaves the first touch (real utm_*) unchanged', () => {
+    const session = memory();
+    const local = memory();
+    captureLanding({ href: 'https://dev.blueticks.co/docs?utm_source=google&utm_medium=cpc&utm_campaign=api', referrer: '', nowIso: NOW_ISO, session, local });
+    const before = attribution('https://dev.blueticks.co/console/signup', session, local);
+    captureLanding({ href: 'https://dev.blueticks.co/console/signup?bt_ref=api_hero', referrer: 'https://blueticks.co/api', nowIso: NOW_ISO, session, local });
+    rememberRef('?bt_ref=api_hero', session);
+    expect(attribution('https://dev.blueticks.co/console/signup?bt_ref=api_hero', session, local)).toEqual(before);
+    expect(JSON.stringify(before)).not.toContain('api_hero');
+  });
+
+  it('a bt_ref-only landing adds no utm_* and no bt_ref to the payload', () => {
+    const session = memory();
+    const local = memory();
+    captureLanding({ href: 'https://dev.blueticks.co/console/signup?bt_ref=api_hero', referrer: '', nowIso: NOW_ISO, session, local });
+    const out = attribution('https://dev.blueticks.co/console/signup?bt_ref=api_hero', session, local);
+    expect(JSON.stringify(out)).not.toContain('api_hero');
+    expect(JSON.stringify(out)).not.toContain('utm_');
   });
 });
