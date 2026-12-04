@@ -5,6 +5,7 @@ import { buildRootMetadata } from '@/lib/seo';
 import { AnalyticsLoader } from '@/components/analytics-loader';
 import { ConsentBanner } from '@/components/consent-banner';
 import { LandingCapture } from '@/components/console/landing-capture';
+import { ApiPlanTracker } from '@/components/console/api-plan-tracker';
 // Self-hosted (bundled in the `geist` package) so builds never fetch fonts
 // from Google and can't flake on the network (#1579).
 import { GeistSans } from 'geist/font/sans';
@@ -32,6 +33,7 @@ export default function Layout({ children }: LayoutProps<'/'>) {
         />
         {/* Attribution capture runs regardless of consent (op rule 11-24). */}
         <LandingCapture />
+        <ApiPlanTracker />
         <RootProvider>{children}</RootProvider>
         {/* GA4 loads only after analytics consent (the shared bt_consent cookie). */}
         <AnalyticsLoader />
