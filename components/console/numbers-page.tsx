@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { toE164Input } from '@/lib/console/phone';
 import { addNumber, getNumber, listNumbers, type NumberRow } from '@/lib/console/api';
-import { formatLeft, linkCodeView, nextShownCodes, type ShownCodes } from '@/lib/console/link-code';
+import { POLL_FAILS_BEFORE_NOTICE, applyPoll, formatLeft, linkCodeView, nextShownCodes, type ShownCodes } from '@/lib/console/link-code';
 import { Button, Card, ErrorLine, Field, Shell, useGuard, useSubmit } from './ui';
 
 const POLL_MS = 3000;
@@ -17,8 +17,9 @@ export function NumbersPage() {
   // #1253: the code each Number last showed (to say when it was replaced) and a 1 s clock for the countdown.
   const [shown, setShown] = useState<ShownCodes>({});
   const [now, setNow] = useState(() => Date.now());
+  const [failStreak, setFailStreak] = useState(0);
   useEffect(() => { setShown((prev) => nextShownCodes(prev, rows)); }, [rows]);
-  const counting = rows.some((r) => r.status === 'pairing_code');
+  const counting = rows.some((r) => r.status === 'pairing_code' || shown[r.id] !== undefined);
   useEffect(() => {
     if (!counting) return undefined;
     const t = window.setInterval(() => setNow(Date.now()), 1000);
@@ -31,10 +32,14 @@ export function NumbersPage() {
   const linkingIds = rows.filter((r) => LINKING.has(r.status)).map((r) => r.id).join(',');
   useEffect(() => {
     if (!linkingIds) return undefined;
+    // #1253: each Number on its own; a failed request must not freeze the others or hide behind a catch.
+    let streak = 0;
     const t = window.setInterval(() => {
-      void Promise.all(linkingIds.split(',').map(getNumber)).then((fresh) => {
-        setRows((cur) => cur.map((r) => fresh.find((f) => f.id === r.id) ?? r));
-      }).catch(() => undefined);
+      void Promise.allSettled(linkingIds.split(',').map(getNumber)).then((results) => {
+        streak = applyPoll([], results, streak).failStreak;
+        setFailStreak(streak);
+        setRows((cur) => applyPoll(cur, results, 0).rows);
+      });
     }, POLL_MS);
     return () => window.clearInterval(t);
   }, [linkingIds]);
@@ -59,11 +64,12 @@ export function NumbersPage() {
       </Card>
       <Card title="Your Numbers">
         <ErrorLine message={loadError} />
+        {failStreak >= POLL_FAILS_BEFORE_NOTICE && <p className="text-sm" style={{ color: 'var(--d-ink-3)' }} role="status">Can&apos;t refresh right now, retrying…</p>}
         {rows.length === 0 ? <p className="text-sm" style={{ color: 'var(--d-ink-3)' }}>No Numbers yet.</p> : rows.map((n) => (
           <div key={n.id} className="border-b py-3 text-sm last:border-0" style={{ borderColor: 'var(--d-border)' }}>
             <div className="flex flex-wrap gap-x-3"><span className="font-medium">{n.phoneNumber ?? 'Linking…'}</span><span style={{ color: 'var(--d-ink-3)' }}>{n.status.replace('_', ' ')}</span></div>
-            <LinkCode view={linkCodeView(n, shown[n.id]?.replaced ?? false, now)} />
-            {n.status === 'qr' && n.qr && (
+            <LinkCode view={linkCodeView(n, shown[n.id], now)} />
+            {n.status === 'qr' && n.qr && shown[n.id] === undefined && (
               <p className="mt-2 break-all" style={{ color: 'var(--d-ink-3)' }}>Scan the QR from WhatsApp → Linked devices. <QrImage payload={n.qr} /></p>
             )}
             {n.status === 'link_failed' && <p className="mt-2" style={{ color: 'var(--bt-pink)' }}>{n.linkError ?? 'Linking failed. Add the Number again.'}</p>}
