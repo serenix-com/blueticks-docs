@@ -47,7 +47,8 @@ describe('loadBilling', () => {
   });
   afterEach(() => { vi.unstubAllGlobals(); });
   const stub = (owned: Response | Error, balance: Response | Error) => vi.stubGlobal('fetch', vi.fn(async (_u: string, init: RequestInit) => {
-    const cmd = JSON.parse(String(init.body)).cmd;
+    const parsed: unknown = JSON.parse(String(init.body));
+    const cmd = typeof parsed === 'object' && parsed !== null && 'cmd' in parsed ? parsed.cmd : undefined;
     const r = cmd === 'chargebee.getOwnedSubscriptionItemIds' ? owned : balance;
     if (r instanceof Error) throw r;
     return r.clone();

@@ -226,18 +226,18 @@ export async function checkoutUrl(n: 1 | 3 | 10, interval: 'Monthly' | 'Yearly')
 export async function loadBilling(): Promise<BillingLookup> {
   const bearer = authed();
   const owned = call('actions', { method: 'POST', bearer, body: { cmd: 'chargebee.getOwnedSubscriptionItemIds' } });
-  const balance = call('actions', { method: 'POST', bearer, body: { cmd: 'chargebee.getOutstandingBalance' } });
+  // Settled at once, so a rejection while the plan request is still awaited is never unhandled.
+  const balance = call('actions', { method: 'POST', bearer, body: { cmd: 'chargebee.getOutstandingBalance' } }).then(
+    (out): boolean => isRecord(out) && out.hasOutstanding === true,
+    (): boolean => false,
+  );
   let ids: string[] | null = null;
   try {
     const out = await owned;
     const raw = isRecord(out) ? out.itemPriceIds : null;
     if (Array.isArray(raw) && raw.every((x): x is string => typeof x === 'string')) ids = raw;
   } catch { ids = null; }
-  let overdue = false;
-  try {
-    const out = await balance;
-    overdue = isRecord(out) && out.hasOutstanding === true;
-  } catch { overdue = false; }
+  const overdue = await balance;
   return ids === null ? { status: 'failed' } : { status: 'loaded', itemPriceIds: ids, overdue };
 }
 
