@@ -1,5 +1,5 @@
 // #2839: the backend wants E.164 with a leading "+" (POST /v1/numbers). People type the bare country-code form.
-/** "35797418529" or "357 97 418529" -> "+35797418529". Anything already starting with "+" only loses spaces/dashes. */
+/** "14155550123" or "1 415 555 0123" -> "+14155550123". Anything already starting with "+" only loses spaces/dashes. */
 export function toE164Input(raw: string): string {
   const t = raw.trim();
   if (t === '') return t;

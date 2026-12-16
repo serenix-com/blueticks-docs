@@ -141,7 +141,7 @@ describe('Add Number end to end (#2839)', () => {
     vi.stubGlobal('fetch', vi.fn(async () => json(400, BE_BODY)));
     const { addNumber } = await import('./api');
     const { PHONE_FORMAT_MESSAGE } = await import('./errors');
-    await expect(addNumber('pairing_code', '+35797418529')).rejects.toMatchObject({ status: 400, message: PHONE_FORMAT_MESSAGE });
+    await expect(addNumber('pairing_code', '+14155550123')).rejects.toMatchObject({ status: 400, message: PHONE_FORMAT_MESSAGE });
   });
   it('maps the "required" 400 (phone_number missing) the same way, by path not text', async () => {
     const body = {
@@ -153,7 +153,7 @@ describe('Add Number end to end (#2839)', () => {
     vi.stubGlobal('fetch', vi.fn(async () => json(400, body)));
     const { addNumber } = await import('./api');
     const { PHONE_FORMAT_MESSAGE } = await import('./errors');
-    await expect(addNumber('pairing_code', '+35797418529')).rejects.toMatchObject({ message: PHONE_FORMAT_MESSAGE });
+    await expect(addNumber('pairing_code', '+14155550123')).rejects.toMatchObject({ message: PHONE_FORMAT_MESSAGE });
   });
   it('blocks an empty phone for a pairing code before any request', async () => {
     const fetchMock = vi.fn(async () => json(200, {}));
@@ -172,13 +172,13 @@ describe('Number responses inside the /v1 success envelope (#1253)', () => {
   beforeEach(() => { const s = installStorage(); s.set('bt-console-key', 'bt_live_k'); vi.resetModules(); });
   afterEach(() => { vi.unstubAllGlobals(); });
   // The shape prod returns: nulls are stripped by the envelope, so a field can be absent.
-  const ROW = { id: '6b21ace76f2c4e5a59f5800e', status: 'pairing_code', phone_number: '+35797418529', pairing_code: 'ABCD-EFGH', expires_at: '2026-12-15T21:14:19.672Z' };
+  const ROW = { id: '000000000000000000000abc', status: 'pairing_code', phone_number: '+14155550123', pairing_code: 'ABCD-EFGH', expires_at: '2030-01-01T10:03:00.000Z' };
   const EXPECTED = { id: ROW.id, phoneNumber: ROW.phone_number, status: 'pairing_code', qr: null, pairingCode: 'ABCD-EFGH', expiresAt: ROW.expires_at, linkError: null };
 
   it('POST /v1/numbers returns the created Number, no "Unexpected number response"', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => json(201, { success: true, data: ROW })));
     const { addNumber } = await import('./api');
-    await expect(addNumber('pairing_code', '+35797418529')).resolves.toEqual(EXPECTED);
+    await expect(addNumber('pairing_code', '+14155550123')).resolves.toEqual(EXPECTED);
   });
   it('GET /v1/numbers/:id (the 3 s poll) reads the Number with its code expiry', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => json(200, { success: true, data: ROW })));
