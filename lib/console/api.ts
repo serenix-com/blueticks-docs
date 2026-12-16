@@ -237,7 +237,11 @@ export async function loadBilling(): Promise<BillingLookup> {
     const out = await owned;
     const raw = isRecord(out) ? out.itemPriceIds : null;
     if (Array.isArray(raw) && raw.every((x): x is string => typeof x === 'string')) ids = raw;
-    subscriptions = isRecord(out) ? parseSubscriptions(out.subscriptions) : null;
+    if (isRecord(out) && out.subscriptions !== undefined) {
+      // Present but unreadable is a failed lookup: falling back could show "Choose a plan" to someone with a live plan.
+      subscriptions = parseSubscriptions(out.subscriptions);
+      if (subscriptions === null) ids = null;
+    }
   } catch { ids = null; }
   const overdue = await balance;
   return ids === null ? { status: 'failed' } : { status: 'loaded', itemPriceIds: ids, overdue, ...(subscriptions ? { subscriptions } : {}) };

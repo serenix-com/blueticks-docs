@@ -69,6 +69,19 @@ describe('loadBilling', () => {
     const { loadBilling } = await import('./api');
     await expect(loadBilling()).resolves.toEqual({ status: 'failed' });
   });
+  it('a subscriptions field that is present but malformed is a failed lookup, never a fallback', async () => {
+    for (const bad of ['x', null, [{ status: 'active' }], [{ status: 'active', itemPriceIds: [1], overdue: false, live: true }]]) {
+      stub(json(201, { itemPriceIds: ['API-USD-Monthly-N1'], subscriptions: bad }), json(201, { hasOutstanding: false }));
+      vi.resetModules();
+      const { loadBilling } = await import('./api');
+      await expect(loadBilling()).resolves.toEqual({ status: 'failed' });
+    }
+  });
+  it('a MISSING subscriptions field falls back to the item ids', async () => {
+    stub(json(201, { itemPriceIds: ['API-USD-Monthly-N1'] }), json(201, { hasOutstanding: false }));
+    const { loadBilling } = await import('./api');
+    await expect(loadBilling()).resolves.toEqual({ status: 'loaded', itemPriceIds: ['API-USD-Monthly-N1'], overdue: false });
+  });
   it('a failing balance call only drops the overdue note', async () => {
     stub(json(201, { itemPriceIds: ['API-USD-Yearly-N3'] }), new Error('down'));
     const { loadBilling } = await import('./api');
@@ -107,7 +120,7 @@ describe('parseSubscriptions', () => {
   it('accepts the backend shape', () => {
     expect(parseSubscriptions([{ status: 'active', itemPriceIds: ['a'], endsAt: null, overdue: false, live: true }])).toEqual([sub({ itemPriceIds: ['a'] })]);
   });
-  it('anything malformed is null (caller falls back)', () => {
+  it('anything malformed is null', () => {
     expect(parseSubscriptions(undefined)).toBeNull();
     expect(parseSubscriptions('x')).toBeNull();
     expect(parseSubscriptions([{ status: 'active' }])).toBeNull();
