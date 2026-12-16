@@ -34,14 +34,17 @@ export function NumbersPage() {
     if (!linkingIds) return undefined;
     // #1253: each Number on its own; a failed request must not freeze the others or hide behind a catch.
     let streak = 0;
+    let live = true;
     const t = window.setInterval(() => {
       void Promise.allSettled(linkingIds.split(',').map(getNumber)).then((results) => {
+        if (!live) return;
         streak = applyPoll([], results, streak).failStreak;
         setFailStreak(streak);
         setRows((cur) => applyPoll(cur, results, 0).rows);
       });
     }, POLL_MS);
-    return () => window.clearInterval(t);
+    // Nothing left to poll (or a new set): the "can't refresh" line must not outlive the polling.
+    return () => { live = false; window.clearInterval(t); setFailStreak(0); };
   }, [linkingIds]);
   const add = useSubmit(async () => {
     await addNumber(method, toE164Input(phone) || undefined);
