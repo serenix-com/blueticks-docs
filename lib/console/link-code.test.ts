@@ -10,9 +10,12 @@ describe('linkCodeView', () => {
   it('shows a live code with the seconds left', () => {
     expect(linkCodeView(row({}), false, T_EXPIRY_1 - 90_500)).toEqual({ kind: 'code', code: 'AAAA-1111', secondsLeft: 90, replaced: false });
   });
-  it('never shows a code past its expiry, even if the row still carries it', () => {
-    expect(linkCodeView(row({}), false, T_EXPIRY_1)).toEqual({ kind: 'waiting' });
-    expect(linkCodeView(row({}), false, T_EXPIRY_1 + 30_000)).toEqual({ kind: 'waiting' });
+  it('at or past its expiry by the browser clock the code stays, counted down to 0:00 (the server decides when it goes)', () => {
+    expect(linkCodeView(row({}), false, T_EXPIRY_1)).toEqual({ kind: 'code', code: 'AAAA-1111', secondsLeft: 0, replaced: false });
+    expect(linkCodeView(row({}), false, T_EXPIRY_1 + 30_000)).toMatchObject({ kind: 'code', secondsLeft: 0 });
+  });
+  it('a browser clock 5 minutes fast still shows a live code', () => {
+    expect(linkCodeView(row({}), false, T_EXPIRY_1 - 120_000 + 300_000)).toMatchObject({ kind: 'code', code: 'AAAA-1111' });
   });
   it('a pairing_code Number with no code yet reads "waiting"', () => {
     expect(linkCodeView(row({ pairingCode: null, expiresAt: null }), false, T_EXPIRY_1)).toEqual({ kind: 'waiting' });

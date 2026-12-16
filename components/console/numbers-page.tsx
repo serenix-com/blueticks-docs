@@ -81,7 +81,11 @@ function LinkCode({ view }: { view: ReturnType<typeof linkCodeView> }) {
     <div className="mt-2">
       {view.replaced && <p className="mb-1 font-medium" style={{ color: 'var(--bt-blue)' }}>New code. The previous code no longer works, type this one.</p>}
       <p>On the phone: WhatsApp → Linked devices → Link with phone number, then type <code className="rounded px-2 py-1 text-lg tracking-widest" style={{ background: 'var(--d-bg)' }}>{view.code}</code></p>
-      {view.secondsLeft !== null && <p className="mt-1" style={{ color: 'var(--d-ink-3)' }} aria-live="polite">Valid for {formatLeft(view.secondsLeft)}. A new code appears here when it runs out.</p>}
+      {view.secondsLeft !== null && (
+        <p className="mt-1" style={{ color: 'var(--d-ink-3)' }} aria-live="polite">
+          {view.secondsLeft > 0 ? `Valid for ${formatLeft(view.secondsLeft)}. A new code appears here when it runs out.` : 'This code is running out. A new code appears here in a moment.'}
+        </p>
+      )}
     </div>
   );
 }
