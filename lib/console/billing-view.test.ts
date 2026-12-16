@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { billingView, parseOwnedPlans } from './billing-view';
+import { billingView, parseOwnedPlans, parseSubscriptions, type OwnedSubscription } from './billing-view';
 
 describe('parseOwnedPlans', () => {
   it('reads the API plans from the owned item ids and ignores every other item', () => {
@@ -78,5 +78,42 @@ describe('loadBilling', () => {
     vi.stubGlobal('fetch', vi.fn(async () => json(201, { portal_session_url: 'http://x.example/p' })));
     const { portalUrl } = await import('./api');
     await expect(portalUrl()).rejects.toThrow('No billing link');
+  });
+});
+
+const sub = (o: Partial<OwnedSubscription>): OwnedSubscription => ({ status: 'active', itemPriceIds: ['API-USD-Monthly-N1'], endsAt: null, overdue: false, live: true, ...o });
+const loaded = (subscriptions: OwnedSubscription[], ids: string[] = []) => ({ status: 'loaded' as const, itemPriceIds: ids, overdue: false, subscriptions });
+
+describe('billingView with the subscriptions field', () => {
+  it('new answer: live subscriptions are the plans; overdue comes from them', () => {
+    expect(billingView(loaded([sub({ overdue: true })]))).toEqual({ kind: 'owned', plans: [{ n: 1, interval: 'Monthly' }], overdue: true });
+  });
+  it('old answer (no subscriptions): falls back to the item ids', () => {
+    expect(billingView({ status: 'loaded', itemPriceIds: ['API-USD-Yearly-N3'], overdue: true })).toEqual({ kind: 'owned', plans: [{ n: 3, interval: 'Yearly' }], overdue: true });
+  });
+  it('newest cancelled, an older one live: the live plan shows, so no second one is offered', () => {
+    const v = billingView(loaded([sub({ status: 'cancelled', live: false, itemPriceIds: ['API-USD-Monthly-N10'] }), sub({ itemPriceIds: ['API-USD-Yearly-N3'] })], []));
+    expect(v).toEqual({ kind: 'owned', plans: [{ n: 3, interval: 'Yearly' }], overdue: false });
+  });
+  it('only cancelled ones: choose a plan', () => {
+    expect(billingView(loaded([sub({ status: 'cancelled', live: false })]))).toEqual({ kind: 'choose' });
+  });
+  it('cancelled but still running: shows the plan with its end date', () => {
+    expect(billingView(loaded([sub({ status: 'non_renewing', endsAt: 1800000000 })]))).toEqual({ kind: 'owned', plans: [{ n: 1, interval: 'Monthly', endsAt: 1800000000 }], overdue: false });
+  });
+});
+
+describe('parseSubscriptions', () => {
+  it('accepts the backend shape', () => {
+    expect(parseSubscriptions([{ status: 'active', itemPriceIds: ['a'], endsAt: null, overdue: false, live: true }])).toEqual([sub({ itemPriceIds: ['a'] })]);
+  });
+  it('anything malformed is null (caller falls back)', () => {
+    expect(parseSubscriptions(undefined)).toBeNull();
+    expect(parseSubscriptions('x')).toBeNull();
+    expect(parseSubscriptions([{ status: 'active' }])).toBeNull();
+    expect(parseSubscriptions([{ status: 'active', itemPriceIds: [1], overdue: false, live: true }])).toBeNull();
+  });
+  it('an empty list is valid: no live plan', () => {
+    expect(parseSubscriptions([])).toEqual([]);
   });
 });

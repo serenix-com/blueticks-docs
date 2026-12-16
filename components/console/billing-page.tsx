@@ -13,7 +13,8 @@ function sessionOf(): Storage | null {
 
 function planLabel(p: OwnedPlan): string {
   const found = API_PLANS.find((x) => x.n === p.n);
-  return `${found?.label ?? `${p.n} Numbers`}, billed ${p.interval === 'Yearly' ? 'yearly' : 'monthly'}`;
+  const base = `${found?.label ?? `${p.n} Numbers`}, billed ${p.interval === 'Yearly' ? 'yearly' : 'monthly'}`;
+  return p.endsAt === undefined ? base : `${base} (cancelled, runs until ${new Date(p.endsAt * 1000).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' })})`;
 }
 
 export function BillingPage() {

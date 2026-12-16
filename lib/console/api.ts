@@ -1,6 +1,6 @@
 // #2748 S6: typed client for the developer console. Talks to the Blueticks backend with the account JWT
 // (keys, checkout) and with a console-owned API key (numbers). No `any`, every response is narrowed.
-import type { BillingLookup } from './billing-view';
+import { parseSubscriptions, type BillingLookup } from './billing-view';
 import type { SignupAttributionBody } from './attribution';
 import { trackConsoleSignupCompleted } from './attribution-browser';
 import { friendlyError, NETWORK_MESSAGE, PHONE_FORMAT_MESSAGE, type ConsoleErrorCode, type ErrorBody } from './errors';
@@ -232,13 +232,15 @@ export async function loadBilling(): Promise<BillingLookup> {
     (): boolean => false,
   );
   let ids: string[] | null = null;
+  let subscriptions: ReturnType<typeof parseSubscriptions> = null;
   try {
     const out = await owned;
     const raw = isRecord(out) ? out.itemPriceIds : null;
     if (Array.isArray(raw) && raw.every((x): x is string => typeof x === 'string')) ids = raw;
+    subscriptions = isRecord(out) ? parseSubscriptions(out.subscriptions) : null;
   } catch { ids = null; }
   const overdue = await balance;
-  return ids === null ? { status: 'failed' } : { status: 'loaded', itemPriceIds: ids, overdue };
+  return ids === null ? { status: 'failed' } : { status: 'loaded', itemPriceIds: ids, overdue, ...(subscriptions ? { subscriptions } : {}) };
 }
 
 /** Chargebee billing portal for the account's own plan. */
