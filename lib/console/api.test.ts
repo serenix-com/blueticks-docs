@@ -165,3 +165,34 @@ describe('Add Number end to end (#2839)', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });
+
+// #1253: every 2xx /v1 body is wrapped as { success: true, data: <object> } (backend success-envelope.ts). The console
+// read `id`/`status` at the top level, so a created Number threw "Unexpected number response" and every poll failed.
+describe('Number responses inside the /v1 success envelope (#1253)', () => {
+  beforeEach(() => { const s = installStorage(); s.set('bt-console-key', 'bt_live_k'); vi.resetModules(); });
+  afterEach(() => { vi.unstubAllGlobals(); });
+  // The shape prod returns: nulls are stripped by the envelope, so a field can be absent.
+  const ROW = { id: '6b21ace76f2c4e5a59f5800e', status: 'pairing_code', phone_number: '+35797418529', pairing_code: 'ABCD-EFGH', expires_at: '2026-12-15T21:14:19.672Z' };
+  const EXPECTED = { id: ROW.id, phoneNumber: ROW.phone_number, status: 'pairing_code', qr: null, pairingCode: 'ABCD-EFGH', expiresAt: ROW.expires_at, linkError: null };
+
+  it('POST /v1/numbers returns the created Number, no "Unexpected number response"', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json(201, { success: true, data: ROW })));
+    const { addNumber } = await import('./api');
+    await expect(addNumber('pairing_code', '+35797418529')).resolves.toEqual(EXPECTED);
+  });
+  it('GET /v1/numbers/:id (the 3 s poll) reads the Number with its code expiry', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json(200, { success: true, data: ROW })));
+    const { getNumber } = await import('./api');
+    await expect(getNumber(ROW.id)).resolves.toEqual(EXPECTED);
+  });
+  it('GET /v1/numbers lists the Numbers inside the envelope', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json(200, { success: true, data: [ROW, { id: 'x', status: 'connected' }] })));
+    const { listNumbers } = await import('./api');
+    await expect(listNumbers()).resolves.toEqual([EXPECTED, { id: 'x', phoneNumber: null, status: 'connected', qr: null, pairingCode: null, expiresAt: null, linkError: null }]);
+  });
+  it('still reads a bare object (an older backend without the envelope)', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json(200, ROW)));
+    const { getNumber } = await import('./api');
+    await expect(getNumber(ROW.id)).resolves.toEqual(EXPECTED);
+  });
+});
