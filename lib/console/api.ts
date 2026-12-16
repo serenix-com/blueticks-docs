@@ -155,14 +155,20 @@ export function consoleKey(): Promise<string> {
 }
 
 export type NumberStatus = 'starting' | 'qr' | 'pairing_code' | 'link_failed' | 'syncing' | 'connected' | 'reconnecting' | 'offline' | 'removed' | 'disconnected';
-export interface NumberRow { id: string; phoneNumber: string | null; status: string; qr: string | null; pairingCode: string | null; linkError: string | null }
+/** `expiresAt`: ISO time the link code stops working (#1253); null with no code. */
+export interface NumberRow { id: string; phoneNumber: string | null; status: string; qr: string | null; pairingCode: string | null; expiresAt: string | null; linkError: string | null }
 
 function toNumber(v: unknown): NumberRow | null {
   if (!isRecord(v)) return null;
   const id = str(v.id);
   const status = str(v.status);
   if (!id || !status) return null;
-  return { id, phoneNumber: str(v.phone_number), status, qr: str(v.qr), pairingCode: str(v.pairing_code), linkError: str(v.link_error) };
+  return { id, phoneNumber: str(v.phone_number), status, qr: str(v.qr), pairingCode: str(v.pairing_code), expiresAt: str(v.expires_at), linkError: str(v.link_error) };
+}
+
+/** #1253: /v1 wraps every 2xx object as `{ success: true, data: <object> }`; a bare object (older backend) passes through. */
+function unwrapOne(out: unknown): unknown {
+  return isRecord(out) && out.success === true && isRecord(out.data) ? out.data : out;
 }
 
 /** A /v1 call with the console key; if the key was revoked (401), forget it and mint a fresh one once. */
@@ -189,14 +195,14 @@ export async function addNumber(linkMethod: 'qr' | 'pairing_code', phone?: strin
     method: 'POST',
     body: { link_method: linkMethod, ...(phone ? { phone_number: phone } : {}) },
   });
-  const row = toNumber(out);
+  const row = toNumber(unwrapOne(out));
   if (!row) throw new ApiError(500, 'Unexpected number response');
   return row;
 }
 
 export async function getNumber(id: string): Promise<NumberRow> {
   const out = await v1(`v1/numbers/${encodeURIComponent(id)}`, {});
-  const row = toNumber(out);
+  const row = toNumber(unwrapOne(out));
   if (!row) throw new ApiError(500, 'Unexpected number response');
   return row;
 }
