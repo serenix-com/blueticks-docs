@@ -1,5 +1,6 @@
 // #2748 S6: typed client for the developer console. Talks to the Blueticks backend with the account JWT
 // (keys, checkout) and with a console-owned API key (numbers). No `any`, every response is narrowed.
+import type { BillingLookup } from './billing-view';
 import type { SignupAttributionBody } from './attribution';
 import { trackConsoleSignupCompleted } from './attribution-browser';
 import { friendlyError, NETWORK_MESSAGE, PHONE_FORMAT_MESSAGE, type ConsoleErrorCode, type ErrorBody } from './errors';
@@ -218,5 +219,32 @@ export async function checkoutUrl(n: 1 | 3 | 10, interval: 'Monthly' | 'Yearly')
   const out = await call('actions', { method: 'POST', bearer: authed(), body: { cmd: 'chargebee.getCheckoutPage', item_price_id: `API-USD-${interval}-N${n}` } });
   const url = isRecord(out) ? str(out.checkoutPageUrl) : null;
   if (!url || !url.startsWith('https://')) throw new ApiError(500, 'No checkout link returned');
+  return url;
+}
+
+/** The account's current subscription items and overdue flag, from Chargebee through the backend. A failure to read the items is a failed lookup. */
+export async function loadBilling(): Promise<BillingLookup> {
+  const bearer = authed();
+  const owned = call('actions', { method: 'POST', bearer, body: { cmd: 'chargebee.getOwnedSubscriptionItemIds' } });
+  const balance = call('actions', { method: 'POST', bearer, body: { cmd: 'chargebee.getOutstandingBalance' } });
+  let ids: string[] | null = null;
+  try {
+    const out = await owned;
+    const raw = isRecord(out) ? out.itemPriceIds : null;
+    if (Array.isArray(raw) && raw.every((x): x is string => typeof x === 'string')) ids = raw;
+  } catch { ids = null; }
+  let overdue = false;
+  try {
+    const out = await balance;
+    overdue = isRecord(out) && out.hasOutstanding === true;
+  } catch { overdue = false; }
+  return ids === null ? { status: 'failed' } : { status: 'loaded', itemPriceIds: ids, overdue };
+}
+
+/** Chargebee billing portal for the account's own plan. */
+export async function portalUrl(): Promise<string> {
+  const out = await call('actions', { method: 'POST', bearer: authed(), body: { cmd: 'chargebee.getPortalSessionUrl' } });
+  const url = isRecord(out) ? str(out.portal_session_url) : null;
+  if (!url || !url.startsWith('https://')) throw new ApiError(500, 'No billing link returned');
   return url;
 }
