@@ -141,7 +141,7 @@ describe('Add Number end to end (#2839)', () => {
     vi.stubGlobal('fetch', vi.fn(async () => json(400, BE_BODY)));
     const { addNumber } = await import('./api');
     const { PHONE_FORMAT_MESSAGE } = await import('./errors');
-    await expect(addNumber('pairing_code', '+35797418529')).rejects.toMatchObject({ status: 400, message: PHONE_FORMAT_MESSAGE });
+    await expect(addNumber('pairing_code', '+14155550123')).rejects.toMatchObject({ status: 400, message: PHONE_FORMAT_MESSAGE });
   });
   it('maps the "required" 400 (phone_number missing) the same way, by path not text', async () => {
     const body = {
@@ -153,7 +153,7 @@ describe('Add Number end to end (#2839)', () => {
     vi.stubGlobal('fetch', vi.fn(async () => json(400, body)));
     const { addNumber } = await import('./api');
     const { PHONE_FORMAT_MESSAGE } = await import('./errors');
-    await expect(addNumber('pairing_code', '+35797418529')).rejects.toMatchObject({ message: PHONE_FORMAT_MESSAGE });
+    await expect(addNumber('pairing_code', '+14155550123')).rejects.toMatchObject({ message: PHONE_FORMAT_MESSAGE });
   });
   it('blocks an empty phone for a pairing code before any request', async () => {
     const fetchMock = vi.fn(async () => json(200, {}));
@@ -163,5 +163,36 @@ describe('Add Number end to end (#2839)', () => {
     await expect(addNumber('pairing_code', '  ')).rejects.toMatchObject({ status: 400, message: PHONE_FORMAT_MESSAGE });
     await expect(addNumber('pairing_code')).rejects.toMatchObject({ message: PHONE_FORMAT_MESSAGE });
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+// #1253: every 2xx /v1 body is wrapped as { success: true, data: <object> } (backend success-envelope.ts). The console
+// read `id`/`status` at the top level, so a created Number threw "Unexpected number response" and every poll failed.
+describe('Number responses inside the /v1 success envelope (#1253)', () => {
+  beforeEach(() => { const s = installStorage(); s.set('bt-console-key', 'bt_live_k'); vi.resetModules(); });
+  afterEach(() => { vi.unstubAllGlobals(); });
+  // The shape prod returns: nulls are stripped by the envelope, so a field can be absent.
+  const ROW = { id: '000000000000000000000abc', status: 'pairing_code', phone_number: '+14155550123', pairing_code: 'ABCD-EFGH', expires_at: '2030-01-01T10:03:00.000Z' };
+  const EXPECTED = { id: ROW.id, phoneNumber: ROW.phone_number, status: 'pairing_code', qr: null, pairingCode: 'ABCD-EFGH', expiresAt: ROW.expires_at, linkError: null };
+
+  it('POST /v1/numbers returns the created Number, no "Unexpected number response"', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json(201, { success: true, data: ROW })));
+    const { addNumber } = await import('./api');
+    await expect(addNumber('pairing_code', '+14155550123')).resolves.toEqual(EXPECTED);
+  });
+  it('GET /v1/numbers/:id (the 3 s poll) reads the Number with its code expiry', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json(200, { success: true, data: ROW })));
+    const { getNumber } = await import('./api');
+    await expect(getNumber(ROW.id)).resolves.toEqual(EXPECTED);
+  });
+  it('GET /v1/numbers lists the Numbers inside the envelope', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json(200, { success: true, data: [ROW, { id: 'x', status: 'connected' }] })));
+    const { listNumbers } = await import('./api');
+    await expect(listNumbers()).resolves.toEqual([EXPECTED, { id: 'x', phoneNumber: null, status: 'connected', qr: null, pairingCode: null, expiresAt: null, linkError: null }]);
+  });
+  it('still reads a bare object (an older backend without the envelope)', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json(200, ROW)));
+    const { getNumber } = await import('./api');
+    await expect(getNumber(ROW.id)).resolves.toEqual(EXPECTED);
   });
 });
